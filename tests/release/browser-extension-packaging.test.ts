@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { loadProductionExtensionConfiguration, createProductionInstallerInclude, createProductionHostManifest } from '../../scripts/release/native-host-production.js'
 
 const expected = ['chrome-extension://alnngjgmhiebpnjefjmhbhmhfpgoibnh/', 'chrome-extension://agefiaohfielfgadiagemnflekbboblp/']
-describe('configuração de empacotamento 1.15.1', () => {
+describe('configuração de empacotamento 1.16.0', () => {
   it('configuração PROD gera exatamente Edge + Embedded, sem IDs de loja Chrome/Brave', () => {
     const configuration = loadProductionExtensionConfiguration({})
     expect(configuration.allowedOrigins).toEqual(expected)
     expect(configuration.byBrowser).toEqual({ edge: 'alnngjgmhiebpnjefjmhbhmhfpgoibnh' })
     const include = createProductionInstallerInclude(configuration.allowedOrigins)
     expect(include.match(/chrome-extension:\/\/[a-p]{32}\//g)).toEqual(expected)
-    expect(include).not.toMatch(/kldacocmhefloboachmkpeojenaaocek|\*|app\.auri\.native_host\.dev|Auri-Dev|ExtensionInstall|Policies/)
+    expect(include).not.toMatch(/kldacocmhefloboachmkpeojenaaocek|chrome-extension:\/\/[^"]*\*|app\.auri\.native_host\.dev|Auri-Dev|ExtensionInstall|Policies/)
     expect(createProductionHostManifest('C:\\Auri\\resources\\native-host\\AuriNativeHost.exe', configuration.extensionIds).allowed_origins).toEqual(expected)
     for (const browser of ['Google\\Chrome', 'Microsoft\\Edge', 'BraveSoftware\\Brave-Browser']) expect(include).toContain(`Software\\${browser}\\NativeMessagingHosts\\app.auri.native_host`)
     expect(include).toContain('"$INSTDIR\\resources\\native-host\\AuriNativeHost.exe"')
@@ -26,7 +26,7 @@ describe('configuração de empacotamento 1.15.1', () => {
   it('versiona mantendo schema e ProtocolVersion e empacota arquivos gerados em path estável', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
     const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'))
-    expect([pkg.version, lock.version, lock.packages[''].version]).toEqual(['1.15.1', '1.15.1', '1.15.1'])
+    expect([pkg.version, lock.version, lock.packages[''].version]).toEqual(['1.16.0', '1.16.0', '1.16.0'])
     expect(pkg.dependencies['@auri/protocol']).toBe('file:vendor/auri-protocol-0.2.1.tgz')
     expect(lock.packages['node_modules/@auri/protocol']).toMatchObject({
       version: '0.2.1',

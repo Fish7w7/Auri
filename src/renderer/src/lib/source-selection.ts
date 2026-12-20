@@ -1,5 +1,5 @@
 import type { Source } from '@shared/contracts'
-import { readingSourceUrl } from '@shared/reading-sources'
+import type { SeriesPage } from '@shared/series-page'
 export { listEligibleReadingSources, readingSourceUrl, selectResumeSource } from '@shared/reading-sources'
 
 function timestamp(value: string | null): number {
@@ -19,12 +19,31 @@ export function selectDefaultProgressSource(sources: Source[]): Source | null {
   return used ?? active.find((source) => source.isPreferred) ?? null
 }
 
+/** A fonte não tem uma página da obra confiável; o capítulo salvo não é aberto no lugar dela. */
+export class SeriesPageUnavailableError extends Error {
+  constructor(readonly source: Source) {
+    super('Não foi possível identificar a página da obra nesta fonte.')
+    this.name = 'SeriesPageUnavailableError'
+  }
+}
+
+/**
+ * “Continuar lendo” e “Ler”: abre a página da obra na fonte escolhida, onde fica a lista de
+ * capítulos. Só “Ler do N” abre um capítulo específico.
+ */
 export async function openReadingSource(source: Source, operations: {
+  seriesPage(source: Source): Promise<SeriesPage | undefined>
   openExternal(url: string): Promise<void>
   markUsed(sourceId: string): Promise<Source>
 }): Promise<Source> {
-  const url = readingSourceUrl(source)
-  if (!url) throw new Error('Esta fonte não possui uma URL utilizável.')
-  await operations.openExternal(url)
+  const page = await operations.seriesPage(source)
+  if (!page?.url) throw new SeriesPageUnavailableError(source)
+  await operations.openExternal(page.url)
   return operations.markUsed(source.id)
+}
+
+/** Pede ao app a página da obra, conferindo agora uma fonte ainda pendente. */
+export async function fetchSeriesPage(source: Source): Promise<SeriesPage | undefined> {
+  const pages = await window.auri.sources.seriesPages({ workId: source.workId, resolve: true })
+  return pages[source.id]
 }

@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/constants/ipc-channels'
-import type { ApiResult, DomainErrorShape, AuriApi } from '@shared/contracts'
+import type { ApiResult, DomainErrorShape, AuriApi, SettingsApi } from '@shared/contracts'
 
 export class AuriClientError extends Error {
   constructor(readonly error: DomainErrorShape) {
@@ -55,11 +55,13 @@ export const domainApi: Omit<AuriApi, 'system' | 'settings' | 'desktopCommands' 
     create: (request) => invoke(IPC_CHANNELS.sources.create, request),
     update: (request) => invoke(IPC_CHANNELS.sources.update, request),
     list: (request) => invoke(IPC_CHANNELS.sources.list, request),
+    listLibrary: () => invoke(IPC_CHANNELS.sources.listLibrary),
     setPreferred: (request) => invoke(IPC_CHANNELS.sources.setPreferred, request),
     archive: (request) => invoke(IPC_CHANNELS.sources.archive, request),
     markUnavailable: (request) => invoke(IPC_CHANNELS.sources.markUnavailable, request),
     reactivate: (request) => invoke(IPC_CHANNELS.sources.reactivate, request),
     markUsed: (request) => invoke(IPC_CHANNELS.sources.markUsed, request),
+    seriesPages: (request) => invoke(IPC_CHANNELS.sources.seriesPages, request),
     deletePermanently: (request) => invoke(IPC_CHANNELS.sources.deletePermanently, request)
   },
   aliases: {
@@ -131,6 +133,11 @@ export const domainApi: Omit<AuriApi, 'system' | 'settings' | 'desktopCommands' 
     home: (request) => invoke(IPC_CHANNELS.library.home, request),
     statistics: (request) => invoke(IPC_CHANNELS.library.statistics, request)
   },
+  chapters: {
+    overview: () => invoke(IPC_CHANNELS.chapters.overview),
+    check: (request) => invoke(IPC_CHANNELS.chapters.check, request ?? {}),
+    checkState: () => invoke(IPC_CHANNELS.chapters.checkState)
+  },
   backup: {
     state: () => invoke(IPC_CHANNELS.backup.state),
     create: () => invoke(IPC_CHANNELS.backup.create),
@@ -155,8 +162,9 @@ export const domainApi: Omit<AuriApi, 'system' | 'settings' | 'desktopCommands' 
   }
 }
 
-export const settingsApi = {
-  get: () => invoke<import('@shared/contracts').AppSettings>(IPC_CHANNELS.settings.get),
-  update: (request: import('@shared/contracts').UpdateSettingsRequest) =>
-    invoke<import('@shared/contracts').AppSettings>(IPC_CHANNELS.settings.update, request)
+export const settingsApi: SettingsApi['settings'] = {
+  get: () => invoke(IPC_CHANNELS.settings.get),
+  update: (request) => invoke(IPC_CHANNELS.settings.update, request),
+  getFirstSteps: () => invoke(IPC_CHANNELS.settings.getFirstSteps),
+  dismissFirstSteps: () => invoke(IPC_CHANNELS.settings.dismissFirstSteps)
 }

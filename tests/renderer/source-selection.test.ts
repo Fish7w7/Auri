@@ -3,6 +3,7 @@ import type { Source } from '@shared/contracts'
 import {
   listEligibleReadingSources,
   openReadingSource,
+  SeriesPageUnavailableError,
   selectResumeSource,
   readingSourceUrl,
   selectDefaultProgressSource
@@ -58,19 +59,32 @@ describe('seleção e abertura de fontes', () => {
     const current = source({ id: 'source', isPreferred: false })
     const sequence: string[] = []
     const result = await openReadingSource(current, {
-      openExternal: async () => { sequence.push('open') },
+      seriesPage: async () => ({ sourceId: current.id, url: 'https://toonlivre.net/obra', state: 'resolved', evidence: 'json_ld' }),
+      openExternal: async (url) => { sequence.push(`open ${url}`) },
       markUsed: async () => { sequence.push('mark'); return { ...current, lastUsedAt: '2026-08-28T12:00:00.000Z' } }
     })
-    expect(sequence).toEqual(['open', 'mark'])
+    expect(sequence).toEqual(['open https://toonlivre.net/obra', 'mark'])
     expect(result).toMatchObject({ lastUsedAt: '2026-08-28T12:00:00.000Z', isPreferred: false })
   })
 
   it('não registra uso quando openExternal falha', async () => {
     const markUsed = vi.fn()
     await expect(openReadingSource(source(), {
+      seriesPage: async () => ({ sourceId: 'x', url: 'https://toonlivre.net/obra', state: 'resolved', evidence: 'registered' }),
       openExternal: async () => { throw new Error('falha') },
       markUsed
     })).rejects.toThrow('falha')
     expect(markUsed).not.toHaveBeenCalled()
+  })
+
+  it('nunca abre o capítulo salvo quando a página da obra não foi identificada', async () => {
+    const openExternal = vi.fn()
+    const chapter = source({ seriesUrl: 'https://reader.example/obra/capitulo-134', lastReadUrl: 'https://reader.example/obra/capitulo-135' })
+    await expect(openReadingSource(chapter, {
+      seriesPage: async () => ({ sourceId: chapter.id, url: null, state: 'unresolved', evidence: null }),
+      openExternal,
+      markUsed: vi.fn()
+    })).rejects.toBeInstanceOf(SeriesPageUnavailableError)
+    expect(openExternal).not.toHaveBeenCalled()
   })
 })

@@ -1,13 +1,12 @@
 import type { LibraryQuery } from '@shared/contracts'
+import type { HomePosition } from '../lib/home-position'
+import type { HomeOrder } from '../lib/home-sections'
 
 export type WorkNavigationOrigin = 'home' | 'library' | 'statistics' | 'direct'
 
-export interface LibraryNavigationContext {
+export interface LibraryNavigationContext extends LibraryNavigationSnapshot {
   id: number
-  path: string
-  search: string
-  query: LibraryQuery
-  scrollTop: number
+  workId: string
 }
 
 export interface LibraryNavigationSnapshot {
@@ -15,6 +14,19 @@ export interface LibraryNavigationSnapshot {
   search: string
   query: LibraryQuery
   scrollTop: number
+  sourceDomain?: string | null
+  sourceList?: { domainsShown: number; sourcesShown: number; focusId?: string }
+}
+
+export interface HomeNavigationSnapshot {
+  order: HomeOrder
+  position: HomePosition
+}
+
+interface WorkNavigation {
+  workId: string
+  origin: WorkNavigationOrigin
+  libraryContextId?: number
 }
 
 export interface WorkReturnTarget {
@@ -25,9 +37,15 @@ export interface WorkReturnTarget {
 
 let sequence = 0
 let libraryContext: LibraryNavigationContext | null = null
-let workNavigation: { workId: string; origin: WorkNavigationOrigin; libraryContextId?: number } | null = null
+let workNavigation: WorkNavigation | null = null
+/** Última origem de cada obra, para quando o histórico do Chromium leva de volta a ela. */
+const visitedWorks = new Map<string, WorkNavigation>()
 let pendingLibraryContextId: number | null = null
 let activeLibrarySnapshot: LibraryNavigationSnapshot | null = null
+let homeSnapshot: HomeNavigationSnapshot | null = null
+let homeReturnPending = false
+/** Rotas abertas pelo Auri cujo `hashchange` ainda não chegou. */
+let expectedRoutes: string[] = []
 
 function cloneQuery(query: LibraryQuery): LibraryQuery {
   return {
@@ -40,23 +58,48 @@ function cloneQuery(query: LibraryQuery): LibraryQuery {
 }
 
 function cloneContext(context: LibraryNavigationContext): LibraryNavigationContext {
-  return { ...context, query: cloneQuery(context.query) }
+  return { ...cloneSnapshot(context), id: context.id, workId: context.workId }
+}
+
+function cloneSnapshot(snapshot: LibraryNavigationSnapshot): LibraryNavigationSnapshot {
+  return snapshot.sourceList
+    ? { ...snapshot, query: cloneQuery(snapshot.query), sourceList: { ...snapshot.sourceList } }
+    : { ...snapshot, query: cloneQuery(snapshot.query) }
 }
 
 export function registerWorkNavigation(workId: string, origin: WorkNavigationOrigin, snapshot?: LibraryNavigationSnapshot): void {
-  pendingLibraryContextId = null
+  clearNavigationIntent()
   if (origin === 'library' && snapshot) {
     libraryContext = {
+      ...cloneSnapshot(snapshot),
       id: ++sequence,
-      path: snapshot.path,
-      search: snapshot.search,
-      query: cloneQuery(snapshot.query),
-      scrollTop: snapshot.scrollTop
+      workId
     }
     workNavigation = { workId, origin, libraryContextId: libraryContext.id }
-    return
-  }
-  workNavigation = { workId, origin }
+  } else workNavigation = { workId, origin }
+  visitedWorks.set(workId, workNavigation)
+}
+
+export function expectRouteChange(path: string): void {
+  expectedRoutes.push(path)
+}
+
+export function consumeExpectedRoute(path: string): boolean {
+  const index = expectedRoutes.indexOf(path)
+  expectedRoutes = expectedRoutes.slice(index + 1)
+  return index >= 0
+}
+
+/**
+ * Voltar ou avançar pelo histórico (botão lateral do mouse, Alt+Esquerda) não passa pelas funções
+ * de navegação do Auri. Aqui esse caminho recupera o mesmo contexto do botão Voltar da interface.
+ */
+export function resumeNavigationFromHistory(from: string, to: string): void {
+  clearNavigationIntent()
+  const workId = to.match(/^\/work\/([^/]+)$/)?.[1]
+  if (workId) workNavigation = visitedWorks.get(workId) ?? null
+  else if (to === '/') homeReturnPending = true
+  else if (libraryContext?.path === to && from === `/work/${libraryContext.workId}`) pendingLibraryContextId = libraryContext.id
 }
 
 export function getWorkReturnTarget(workId: string): WorkReturnTarget {
@@ -92,17 +135,34 @@ export function acknowledgeLibraryNavigationContext(contextId: number): void {
   if (pendingLibraryContextId === contextId) pendingLibraryContextId = null
 }
 
+export function saveHomeNavigationSnapshot(snapshot: HomeNavigationSnapshot): void {
+  homeSnapshot = snapshot
+}
+
+export function armHomeReturn(): void {
+  homeReturnPending = true
+}
+
+export function peekHomeNavigationSnapshot(): HomeNavigationSnapshot | null {
+  return homeReturnPending ? homeSnapshot : null
+}
+
+export function acknowledgeHomeNavigationSnapshot(): void {
+  homeReturnPending = false
+}
+
 export function clearNavigationIntent(): void {
   workNavigation = null
+  homeReturnPending = false
   pendingLibraryContextId = null
 }
 
 export function setActiveLibraryNavigationSnapshot(snapshot: LibraryNavigationSnapshot): void {
-  activeLibrarySnapshot = { ...snapshot, query: cloneQuery(snapshot.query) }
+  activeLibrarySnapshot = cloneSnapshot(snapshot)
 }
 
 export function getActiveLibraryNavigationSnapshot(): LibraryNavigationSnapshot | null {
-  return activeLibrarySnapshot ? { ...activeLibrarySnapshot, query: cloneQuery(activeLibrarySnapshot.query) } : null
+  return activeLibrarySnapshot ? cloneSnapshot(activeLibrarySnapshot) : null
 }
 
 export function clearActiveLibraryNavigationSnapshot(): void {
@@ -113,5 +173,8 @@ export function resetNavigationSession(): void {
   sequence = 0
   libraryContext = null
   activeLibrarySnapshot = null
+  homeSnapshot = null
+  visitedWorks.clear()
+  expectedRoutes = []
   clearNavigationIntent()
 }

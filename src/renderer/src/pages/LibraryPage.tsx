@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Collection, LibraryQuery, LibrarySort, UserStatus, Work } from '@shared/contracts'
 import { useAppContext } from '../app/app-context'
+import { ChapterCheckButton } from '../components/chapters/ChapterCheckButton'
 import { FilterPanel } from '../components/library/FilterPanel'
 import { VirtualLibrary } from '../components/library/VirtualLibrary'
+import { LibraryViews } from '../components/library/LibraryViews'
 import { LibraryBulkActions } from '../components/library/LibraryBulkActions'
 import { Button, IconButton } from '../components/ui/Button'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
@@ -30,16 +32,16 @@ export function shouldShowLibraryAddAction(selectionActive: boolean): boolean {
 }
 
 const SORT_LABELS: Record<LibrarySort, string> = {
-  last_read_desc: 'Última leitura', last_read_asc: 'Mais tempo sem ler', title_asc: 'Título A–Z', title_desc: 'Título Z–A', created_desc: 'Adicionado recentemente', updated_desc: 'Atualizado recentemente', chapter_desc: 'Capítulo', rating_desc: 'Nota', user_status: 'Status pessoal'
+  last_read_desc: 'Última leitura', last_read_asc: 'Mais tempo sem ler', title_asc: 'Título A–Z', title_desc: 'Título Z–A', created_desc: 'Adicionado recentemente', updated_desc: 'Atualizado recentemente', chapter_desc: 'Capítulo', rating_desc: 'Nota', user_status: 'Status pessoal', pending_desc: 'Mais capítulos pra ler'
 }
 
-export function LibraryPage({ initialStatus, initialFavorite, initialSort, collection, onEditCollection, onDeleteCollection }: { initialStatus?: UserStatus; initialFavorite?: boolean; initialSort?: LibrarySort; collection?: Collection; onEditCollection?(): void; onDeleteCollection?(): void }) {
+export function LibraryPage({ initialStatus, initialFavorite, initialSort, initialPendingChapters, collection, onEditCollection, onDeleteCollection }: { initialStatus?: UserStatus; initialFavorite?: boolean; initialSort?: LibrarySort; initialPendingChapters?: 1 | 5; collection?: Collection; onEditCollection?(): void; onDeleteCollection?(): void }) {
   const { settings, summary, updateSettings, refreshData, openAddWork } = useAppContext()
   const { showToast } = useToast()
   const [restoredContext] = useState(() => peekLibraryNavigationContext(currentNavigationPath()))
   const [search, setSearch] = useState(() => restoredContext?.search ?? '')
   const debouncedSearch = useDebouncedValue(search)
-  const [query, setQuery] = useState<LibraryQuery>(() => restoredContext?.query ?? ({ userStatuses: initialStatus ? [initialStatus] : undefined, favorite: initialFavorite, sort: initialSort ?? settings.librarySort }))
+  const [query, setQuery] = useState<LibraryQuery>(() => restoredContext?.query ?? ({ userStatuses: initialStatus ? [initialStatus] : undefined, favorite: initialFavorite, pendingChapters: initialPendingChapters, sort: initialSort ?? settings.librarySort }))
   const [works, setWorks] = useState<Work[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [updating, setUpdating] = useState(true)
@@ -72,6 +74,7 @@ export function LibraryPage({ initialStatus, initialFavorite, initialSort, colle
     publicationStatuses: query.publicationStatuses,
     favorite: query.favorite,
     hasProgress: query.hasProgress,
+    pendingChapters: query.pendingChapters,
     collectionId
   })
 
@@ -170,6 +173,7 @@ export function LibraryPage({ initialStatus, initialFavorite, initialSort, colle
     ...(query.mediaTypes ?? []).map((value) => ({ key: `type:${value}`, label: MEDIA_TYPE_LABELS[value], clear: () => setQuery((current) => ({ ...current, mediaTypes: current.mediaTypes?.filter((item) => item !== value) })) })),
     ...(query.publicationStatuses ?? []).map((value) => ({ key: `publication:${value ?? 'none'}`, label: value === null ? PUBLICATION_LABELS.none : PUBLICATION_LABELS[value], clear: () => setQuery((current) => ({ ...current, publicationStatuses: current.publicationStatuses?.filter((item) => item !== value) })) })),
     ...(query.favorite ? [{ key: 'favorite', label: 'Favoritos', clear: () => setQuery((current) => ({ ...current, favorite: undefined })) }] : []),
+    ...(query.pendingChapters ? [{ key: 'chapters', label: `${query.pendingChapters}+ ${query.pendingChapters === 1 ? 'capítulo' : 'capítulos'} pra ler`, clear: () => setQuery((current) => ({ ...current, pendingChapters: undefined })) }] : []),
     ...(query.hasProgress !== undefined ? [{ key: 'progress', label: query.hasProgress ? 'Com progresso' : 'Sem progresso', clear: () => setQuery((current) => ({ ...current, hasProgress: undefined })) }] : [])
   ]
   const hasFilters = chips.length > 0
@@ -207,7 +211,8 @@ export function LibraryPage({ initialStatus, initialFavorite, initialSort, colle
   }
 
   return <div className="page library-page" ref={pageRef} onPointerDownCapture={cancelScrollRestoration} onKeyDownCapture={cancelScrollRestoration} onWheelCapture={cancelScrollRestoration}>
-    <header className={`page-header ${collection ? 'collection-detail-header' : ''}`}><div>{collection ? <button className="collection-breadcrumb" onClick={() => navigate('/collections')}>Coleções <span>/</span></button> : <span className="page-kicker">Sua coleção</span>}<h1>{collection?.name ?? 'Biblioteca'}</h1>{collection?.description && <p>{collection.description}</p>}<span className="page-header__count">{count}</span></div><div className="page-header__actions">{!selection.active && <Button data-library-select-trigger onClick={() => { pendingFocus.current = 'selection'; dispatchSelection({ type: 'enter' }) }}>Selecionar</Button>}{collection ? <>{shouldShowLibraryAddAction(selection.active) && <Button variant="primary" icon="plus" onClick={() => setAddWorksOpen(true)}>Adicionar obras</Button>}<KeyboardMenu className="collection-detail-menu" label={`Ações de ${collection.name}`}><button onClick={onEditCollection}>Editar coleção</button><button className="is-danger" onClick={onDeleteCollection}>Excluir coleção</button></KeyboardMenu></> : shouldShowLibraryAddAction(selection.active) && <Button variant="primary" icon="plus" title="Adicionar obra (Ctrl+N)" onClick={openAddWork}>Adicionar obra</Button>}</div></header>
+    <header className={`page-header ${collection ? 'collection-detail-header' : ''}`}><div>{collection ? <button className="collection-breadcrumb" onClick={() => navigate('/collections')}>Coleções <span>/</span></button> : <span className="page-kicker">Sua coleção</span>}<h1>{collection?.name ?? 'Biblioteca'}</h1>{collection?.description && <p>{collection.description}</p>}<span className="page-header__count">{count}</span></div><div className="page-header__actions">{!selection.active && <ChapterCheckButton />}{!selection.active && <Button data-library-select-trigger onClick={() => { pendingFocus.current = 'selection'; dispatchSelection({ type: 'enter' }) }}>Selecionar</Button>}{collection ? <>{shouldShowLibraryAddAction(selection.active) && <Button variant="primary" icon="plus" onClick={() => setAddWorksOpen(true)}>Adicionar obras</Button>}<KeyboardMenu className="collection-detail-menu" label={`Ações de ${collection.name}`}><button onClick={onEditCollection}>Editar coleção</button><button className="is-danger" onClick={onDeleteCollection}>Excluir coleção</button></KeyboardMenu></> : shouldShowLibraryAddAction(selection.active) && <Button variant="primary" icon="plus" title="Adicionar obra (Ctrl+N)" onClick={openAddWork}>Adicionar obra</Button>}</div></header>
+    {!collection && <LibraryViews view="works" />}
     <div className="library-toolbar">
       <div className="search-field"><label className="sr-only" htmlFor="library-search">Pesquisar Biblioteca</label><span aria-hidden="true">⌕</span><input id="library-search" ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar títulos, aliases, autores ou fontes…" />{hasSearch && <IconButton type="button" className="search-field__clear" icon="x-circle" label="Limpar pesquisa" onClick={clearSearch} />}<kbd>/</kbd></div>
       <div className="filter-anchor" ref={filterAnchorRef}><Button data-library-filter-trigger icon="filter" className={chips.length ? 'has-indicator' : ''} aria-expanded={filtersOpen} aria-controls={FILTER_PANEL_ID} aria-haspopup="dialog" onClick={() => setFiltersOpen((open) => !open)}>Filtros</Button>{filtersOpen && <FilterPanel id={FILTER_PANEL_ID} query={query} onChange={setQuery} onClose={closeFilters} />}</div>

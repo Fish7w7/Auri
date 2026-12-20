@@ -6,6 +6,10 @@ function fail(message) { throw new Error('AURI_NATIVE_HOST_OUTPUT: ' + message) 
 
 /** Reparse points beyond Node symlinks are inspected on Windows too; unavailable inspection fails closed. */
 export function assertPrivateBuildDirectory(directory) {
+  assertNoWindowsReparsePoints(privateDirectoryPaths(directory))
+}
+
+function privateDirectoryPaths(directory) {
   if (!isAbsolute(directory)) fail('diretório absoluto obrigatório')
   const absolute = resolve(directory), paths = []
   let current = parse(absolute).root
@@ -17,7 +21,7 @@ export function assertPrivateBuildDirectory(directory) {
     if (relative(current, realpathSync.native(current)) !== '') fail('diretório não canônico')
     paths.push(current)
   }
-  assertNoWindowsReparsePoints(paths)
+  return paths
 }
 
 function assertNoWindowsReparsePoints(paths) {
@@ -33,20 +37,23 @@ function assertNoWindowsReparsePoints(paths) {
 
 export function inspectNativeHostOutput(directory, name) {
   if (basename(name) !== name || !/^AuriNativeHost(?:Dev|E2E)?\.exe$/u.test(name)) fail('nome de executável não autorizado')
-  assertPrivateBuildDirectory(directory)
+  const paths = privateDirectoryPaths(directory)
   const file = join(directory, name), stat = lstatSync(file, { throwIfNoEntry: false, bigint: true })
-  if (!stat) return { file, exists: false }
+  if (!stat) {
+    assertNoWindowsReparsePoints(paths)
+    return { file, exists: false }
+  }
   if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1n) fail('destino suspeito, compartilhado ou de tipo inesperado; preservado')
-  assertNoWindowsReparsePoints([file])
+  assertNoWindowsReparsePoints([...paths, file])
   if (relative(file, realpathSync.native(file)) !== '') fail('destino não canônico')
   return { file, exists: true }
 }
 
 function privatePreparedFile(file) {
-  assertPrivateBuildDirectory(dirname(file))
+  const paths = privateDirectoryPaths(dirname(file))
   const stat = lstatSync(file, { bigint: true })
   if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1n) fail('temporário deixou de ser privado')
-  assertNoWindowsReparsePoints([file])
+  assertNoWindowsReparsePoints([...paths, file])
   return stat
 }
 
@@ -59,8 +66,7 @@ function privatePreparedFile(file) {
 export async function prepareAndPublishNativeHost({ directory, name, sourceExecutable, prepare, validate }) {
   const target = inspectNativeHostOutput(directory, name)
   if (target.exists) fail('arquivo regular anterior preservado; substituição segura não disponível. Use um novo --output-directory sob artifacts/native-host/candidates')
-  mkdirSync(directory, { recursive: true })
-  assertPrivateBuildDirectory(directory)
+  if (mkdirSync(directory, { recursive: true })) assertPrivateBuildDirectory(directory)
   const temporaryDirectory = mkdtempSync(join(directory, '.auri-native-host-'))
   assertPrivateBuildDirectory(temporaryDirectory)
   const temporaryExecutable = join(temporaryDirectory, name)

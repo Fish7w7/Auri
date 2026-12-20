@@ -12,6 +12,8 @@ export type LogCategory =
   | 'updater'
   | 'migration'
   | 'bridge'
+  | 'chapters'
+  | 'sources'
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 

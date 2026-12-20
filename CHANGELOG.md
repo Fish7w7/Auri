@@ -1,3 +1,27 @@
+# Auri 1.16.0 — Capítulos em dia
+
+> Faça um backup antes de atualizar: o banco migra para o schema **5**, e versões anteriores não abrem a biblioteca migrada.
+
+### Novidades
+
+- **Verificar capítulos**, na Home e na Biblioteca, consulta de uma vez as obras com fonte do ToonLivre e mostra quantos capítulos há depois do progresso salvo. Nos detalhes, **Verificar esta obra** consulta só aquela. O resultado fica salvo com a data da última verificação.
+- A contagem acompanha a obra em todas as telas: Home, grade e lista da Biblioteca, Favoritos, Coleções, detalhes e busca rápida, sempre com o mesmo número.
+- **Ver N obras com 5+ capítulos**, na Home, abre a Biblioteca já filtrada com todas essas obras. O filtro **Capítulos pra ler** e a ordenação **Mais capítulos pra ler** também estão na Biblioteca.
+- **Ler do N** abre o primeiro capítulo pendente confirmado. Abrir ou verificar não altera o progresso.
+
+### Melhorias e correções
+
+- **Continuar lendo** abre sempre a página da obra na fonte escolhida, com a lista de capítulos, em todas as telas. Fontes cadastradas com o link de um capítulo são atualizadas automaticamente, sem alterar o endereço original nem o progresso. Quando a página da obra não pode ser identificada, os detalhes oferecem **Corrigir endereço**.
+- Obras que a fonte só mostra para contas cadastradas são identificadas como tal na verificação de capítulos.
+- O filtro **Capítulos pra ler** não se sobrepõe mais em painéis estreitos.
+- Voltar de uma obra, pelo botão da interface ou pelo botão lateral do mouse, devolve a Home com a mesma capa na mesma posição e a mesma ordem, e a Biblioteca com os mesmos filtros, pesquisa e rolagem.
+- Os cartões da Home não trocam de lugar enquanto ela está em uso.
+- O instalador ganhou um assistente em português com escolha da pasta e do atalho na área de trabalho. As atualizações automáticas continuam silenciosas.
+
+A verificação automática funciona apenas com o ToonLivre. A LycanToons continua sem verificação automática, porque o site não autoriza o acesso por outros aplicativos.
+
+Compatibilidade com schemas **1–5**, `@auri/protocol` **0.2.1**, `PROTOCOL_VERSION = 1` e Auri Extension Embedded **0.3.2**. Disponível para **Windows x64**.
+
 # Auri 1.15.1 — Histórias ganham vida
 
 Esta versão substitui a 1.15.0, publicada com artefatos de uma compilação anterior.

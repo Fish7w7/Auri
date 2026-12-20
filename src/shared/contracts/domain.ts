@@ -43,6 +43,8 @@ import type {
   workCreationReviewSchema,
   reviewedSourceSchema
 } from '@shared/schemas/domain'
+import type { ChaptersApi } from '@shared/chapter-tracking'
+import type { SeriesPage, SeriesPagesRequest } from '@shared/series-page'
 import type {
   ChapterProgress,
   Alias,
@@ -158,6 +160,11 @@ export interface LibrarySummary {
   byStatus: Record<import('@shared/types/domain').UserStatus, number>
 }
 
+export interface LibrarySourceEntry {
+  source: Source
+  workTitle: string
+}
+
 export interface HomeData {
   continueReading: Work[]
   reading: Record<string, HomeReadingDetails>
@@ -234,12 +241,15 @@ export interface DomainApi {
     create(request: CreateSourceRequest): Promise<Source>
     update(request: UpdateSourceRequest): Promise<Source>
     list(request: WorkIdRequest): Promise<Source[]>
+    listLibrary(): Promise<LibrarySourceEntry[]>
     setPreferred(request: SourceIdRequest): Promise<Source>
     archive(request: SourceIdRequest): Promise<Source>
     markUnavailable(request: SourceIdRequest): Promise<Source>
     reactivate(request: SourceIdRequest): Promise<Source>
     markUsed(request: SourceIdRequest): Promise<Source>
     deletePermanently(request: SourceIdRequest): Promise<void>
+    /** Página da obra em cada fonte: o destino de “Continuar lendo”. */
+    seriesPages(request: SeriesPagesRequest): Promise<Record<string, SeriesPage>>
   }
   aliases: {
     list(request: WorkIdRequest): Promise<Alias[]>
@@ -283,6 +293,7 @@ export interface DomainApi {
   shell: {
     openExternal(request: OpenExternalRequest): Promise<void>
   }
+  chapters: ChaptersApi
   library: {
     search(request: SearchLibraryRequest): Promise<Work[]>
     query(request?: LibraryQuery): Promise<Work[]>

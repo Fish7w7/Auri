@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Source, Work } from '@shared/contracts'
+import type { Source } from '@shared/contracts'
 import { mapDomainError } from '../../lib/format'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
@@ -8,7 +8,7 @@ import { Select } from '../ui/Select'
 
 const LANGUAGES = { 'pt-BR': 'Português', en: 'Inglês', es: 'Espanhol', ja: 'Japonês', ko: 'Coreano', zh: 'Chinês', other: 'Outro' }
 
-export function SourceDialog({ open, work, source, onClose, onSaved }: { open: boolean; work: Work; source?: Source | null; onClose(): void; onSaved(): void }) {
+export function SourceDialog({ open, workId, source, onClose, onSaved }: { open: boolean; workId: string; source?: Source | null; onClose(): void; onSaved(): void }) {
   const empty = { name: '', seriesUrl: '', lastReadUrl: '', language: 'pt-BR', group: '', preferred: false }
   const [form, setForm] = useState(empty)
   const [busy, setBusy] = useState(false)
@@ -20,7 +20,7 @@ export function SourceDialog({ open, work, source, onClose, onSaved }: { open: b
     try {
       const values = { name: form.name.trim() || null, language: form.language, seriesUrl: form.seriesUrl.trim() || null, lastReadUrl: form.lastReadUrl.trim() || null, translatorGroup: form.group.trim() || null, isPreferred: form.preferred }
       if (source) await window.auri.sources.update({ id: source.id, ...values })
-      else await window.auri.sources.create({ workId: work.id, ...values, isPreferred: form.preferred })
+      else await window.auri.sources.create({ workId, ...values })
       showToast({ kind: 'success', message: source ? 'Fonte atualizada.' : 'Fonte adicionada.' }); onSaved(); onClose()
     } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) } finally { setBusy(false) }
   }

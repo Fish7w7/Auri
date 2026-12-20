@@ -8,6 +8,7 @@ import { ProgressDialog } from '../components/work/ProgressDialog'
 import { RelationDialog, type RelationKind } from '../components/work/RelationDialog'
 import { SourceDialog } from '../components/work/SourceDialog'
 import { WorkCover } from '../components/work/WorkCover'
+import { WorkChapterStatus } from '../components/chapters/WorkChapterStatus'
 import { WorkEditorDialog } from '../components/work/WorkEditorDialog'
 import { MetadataRefreshDialog } from '../components/work/MetadataRefreshDialog'
 import { WorkMergeDialog } from '../components/work/WorkMergeDialog'
@@ -22,6 +23,8 @@ import { selectResumeSource } from '../lib/source-selection'
 import { useReadingResume } from '../hooks/use-reading-resume'
 import { BrandMark } from '../components/shell/BrandMark'
 import { subscribeToDataChanges } from '../app/data-changes'
+import { consumeSourceFix, subscribeToSourceFix } from '../app/source-fix'
+import type { SeriesPage } from '@shared/series-page'
 import type { WorkCommand } from '../lib/quick-search'
 
 const SOURCE_STATUS = { active: 'Ativa', unavailable: 'Indisponível', archived: 'Arquivada' }
@@ -44,6 +47,7 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
   const [relation, setRelation] = useState<RelationKind | null>(null)
   const [collectionsOpen, setCollectionsOpen] = useState(false)
   const [editingSource, setEditingSource] = useState<Source | null>(null)
+  const [seriesPages, setSeriesPages] = useState<Record<string, SeriesPage>>({})
   const [deleteSource, setDeleteSource] = useState<Source | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   const [mergeOpen, setMergeOpen] = useState(false)
@@ -60,6 +64,26 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
   const resume = useReadingResume(reload)
   useEffect(() => { setPageState('loading'); void loadDetails(); void loadHistory() }, [loadDetails, loadHistory])
   useEffect(() => subscribeToDataChanges(() => { void loadDetails(); void loadHistory() }, id), [id, loadDetails, loadHistory])
+  const sourceList = details?.sources
+  useEffect(() => {
+    if (!sourceList) return
+    let current = true
+    window.auri.sources.seriesPages({ workId: id }).then((pages) => { if (current) setSeriesPages(pages) }).catch(() => undefined)
+    return () => { current = false }
+  }, [id, sourceList])
+  // “Corrigir endereço” vindo de outra tela abre a edição daquela fonte.
+  useEffect(() => {
+    if (!sourceList) return
+    const openPending = () => {
+      const sourceId = consumeSourceFix()
+      const source = sourceId ? sourceList.find((candidate) => candidate.id === sourceId) : undefined
+      if (!source) return
+      setEditingSource(source)
+      setDialog('source')
+    }
+    openPending()
+    return subscribeToSourceFix(openPending)
+  }, [sourceList])
   useEffect(() => {
     if (pageState !== 'loading') onInitialReady?.()
   }, [onInitialReady, pageState])
@@ -134,7 +158,9 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
 
     <header className="work-hero"><WorkCover work={work} /><div className="work-hero__content"><div className="work-title-line"><div><span className="page-kicker">{MEDIA_TYPE_LABELS[work.mediaType]}</span><h1>{work.title}</h1>{originalAlias && <p className="work-original-title">{originalAlias.name}</p>}</div><IconButton icon="star" className={work.favorite ? 'is-favorite' : ''} label={work.favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} onClick={() => void updateFavorite()} /></div><div className="work-meta-line"><span>{MEDIA_TYPE_LABELS[work.mediaType]}</span>{work.startDate && <span>{work.startDate.slice(0, 4)}</span>}{work.publicationStatus && <span>{PUBLICATION_LABELS[work.publicationStatus]}</span>}{syncedReference && <span title={syncedReference.lastSyncedAt ?? undefined}>AniList</span>}</div><label className="status-select"><span>Status pessoal</span><Select label="Status pessoal" value={work.userStatus} onChange={(value) => void updateStatus(value as UserStatus)} options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /></label></div></header>
 
-    <section className="progress-stage"><div><span>Último capítulo concluído</span><button className="progress-number" onClick={() => setDialog('progress')}>{work.lastReadChapter?.label ?? '—'}</button><small>{work.lastReadAt ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(work.lastReadAt)) : 'Ainda sem leitura registrada'}</small></div><div className="progress-controls"><IconButton label={numericProgress ? 'Voltar um capítulo' : 'Este progresso não possui um valor numérico.'} icon="chevron-left" disabled={!numericProgress} onClick={() => void numeric('decrement')} /><Button onClick={() => setDialog('progress')}>Editar</Button><Button variant="primary" disabled={!numericProgress} title={numericProgress ? 'Avançar um capítulo' : 'Este progresso não possui um valor numérico.'} onClick={() => void numeric('increment')}>+1</Button></div><Button className="continue-button" variant="primary" disabled={!bestSource} onClick={() => bestSource && void openSource(bestSource)}>Continuar lendo</Button></section>
+    <section className="progress-stage"><div><span>Último capítulo concluído</span><button className="progress-number" onClick={() => setDialog('progress')}>{work.lastReadChapter?.label ?? '—'}</button><small>{work.lastReadAt ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(work.lastReadAt)) : 'Ainda sem leitura registrada'}</small></div><div className="progress-controls"><IconButton label={numericProgress ? 'Voltar um capítulo' : 'Este progresso não possui um valor numérico.'} icon="chevron-left" disabled={!numericProgress} onClick={() => void numeric('decrement')} /><Button onClick={() => setDialog('progress')}>Editar</Button><Button variant="primary" disabled={!numericProgress} title={numericProgress ? 'Avançar um capítulo' : 'Este progresso não possui um valor numérico.'} onClick={() => void numeric('increment')}>+1</Button></div><Button className="continue-button" variant="primary" disabled={!bestSource} title={bestSource ? `Abre a página da obra em ${bestSource.name || bestSource.domain}` : undefined} onClick={() => bestSource && void openSource(bestSource)}>Continuar lendo</Button></section>
+
+    <WorkChapterStatus work={work} busy={resume.busy} onReadNext={(sourceId, url) => void resume.openChapter(sourceId, url)} />
 
     {!bestSource && <div className="no-source-callout"><div><strong>{details.sources.length === 0 ? 'Nenhuma fonte cadastrada.' : 'Nenhuma fonte ativa disponível para continuar lendo.'}</strong><p>{details.sources.length === 0 ? 'Adicione o site onde você costuma ler esta obra.' : 'Reative uma fonte existente ou adicione uma nova.'}</p></div><Button icon="plus" onClick={() => { setEditingSource(null); setDialog('source') }}>Adicionar fonte</Button></div>}
 
@@ -147,14 +173,14 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
       <Section title="Minhas tags" action="Adicionar" onAction={() => setRelation('tag')}><ChipList personal items={details.tags.map((tag) => ({ id: tag.id, label: tag.name }))} onRemove={(tagId) => void removeRelation(() => window.auri.tags.removeFromWork({ workId: work.id, tagId }), reload, showToast)} empty="Nenhuma tag pessoal." /></Section>
       <Section title="Creators" action="Adicionar creator" onAction={() => setRelation('creator')}><div className="creator-list">{details.creators.map((creator) => <div key={creator.id}><span>{CREATOR_ROLES[creator.role]?.replace(/s$/, '') ?? creator.role}</span><strong>{creator.name}</strong><button aria-label={`Remover ${creator.name}`} onClick={() => void removeRelation(() => window.auri.creators.delete({ creatorId: creator.id }), reload, showToast)}>×</button></div>)}</div>{details.creators.length === 0 && <p className="inline-empty">Nenhum creator cadastrado.</p>}</Section>
       <Section title="Coleções" action="Gerenciar coleções" onAction={() => setCollectionsOpen(true)}><ChipList personal items={details.collections.map((collection) => ({ id: collection.id, label: collection.name }))} onRemove={(collectionId) => void removeRelation(() => window.auri.collections.removeWork({ workId: work.id, collectionId }), reload, showToast)} empty="Nenhuma coleção associada." /></Section>
-      <Section title="Fontes" action="Adicionar fonte" onAction={() => { setEditingSource(null); setDialog('source') }}><div className="source-list">{details.sources.map((source) => <article className={`source-row source-row--${source.status}`} key={source.id}><div className="source-row__main"><div><strong>{source.isPreferred && <span title="Fonte preferida">★ </span>}{source.name || source.domain}</strong><span>{SOURCE_STATUS[source.status]}</span></div><p>{LANGUAGES[source.language ?? ''] ?? source.language ?? 'Idioma não informado'} · {source.domain}</p>{source.lastUsedAt && <small>Último uso: {new Intl.DateTimeFormat('pt-BR').format(new Date(source.lastUsedAt))}</small>}</div><Button disabled={!source.lastReadUrl && !source.seriesUrl} onClick={() => void openSource(source)}>Abrir</Button><KeyboardMenu className="source-menu" label={`Ações de ${source.name || source.domain}`}><button onClick={() => { setEditingSource(source); setDialog('source') }}>Editar</button>{!source.isPreferred && source.status === 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.setPreferred({ sourceId: source.id }), 'Fonte definida como preferida.', reload, showToast)}>Definir como preferida</button>}{source.status === 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.markUnavailable({ sourceId: source.id }), 'Fonte marcada como indisponível.', reload, showToast)}>Marcar como indisponível</button>}{source.status !== 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.reactivate({ sourceId: source.id }), 'Fonte reativada.', reload, showToast)}>Reativar</button>}{source.status !== 'archived' && <button onClick={() => void sourceAction(() => window.auri.sources.archive({ sourceId: source.id }), 'Fonte arquivada.', reload, showToast)}>Arquivar</button>}<button className="is-danger" onClick={() => setDeleteSource(source)}>Excluir permanentemente</button></KeyboardMenu></article>)}</div>{details.sources.length === 0 && <p className="inline-empty">Nenhuma fonte cadastrada.</p>}</Section>
+      <Section title="Fontes" action="Adicionar fonte" onAction={() => { setEditingSource(null); setDialog('source') }}><div className="source-list">{details.sources.map((source) => <article className={`source-row source-row--${source.status}`} key={source.id}><div className="source-row__main"><div><strong>{source.isPreferred && <span title="Fonte preferida">★ </span>}{source.name || source.domain}</strong><span>{SOURCE_STATUS[source.status]}</span></div><p>{LANGUAGES[source.language ?? ''] ?? source.language ?? 'Idioma não informado'} · {source.domain}</p><SeriesPageNote page={seriesPages[source.id]} />{source.lastUsedAt && <small>Último uso: {new Intl.DateTimeFormat('pt-BR').format(new Date(source.lastUsedAt))}</small>}</div>{seriesPages[source.id] && !seriesPages[source.id].url ? <Button onClick={() => { setEditingSource(source); setDialog('source') }}>Corrigir endereço</Button> : <Button disabled={!source.lastReadUrl && !source.seriesUrl} title={seriesPages[source.id]?.url ? `Abre a página da obra: ${seriesPages[source.id]?.url}` : 'Abre a página da obra nesta fonte'} onClick={() => void openSource(source)}>Abrir obra</Button>}<KeyboardMenu className="source-menu" label={`Ações de ${source.name || source.domain}`}><button onClick={() => { setEditingSource(source); setDialog('source') }}>Editar</button>{!source.isPreferred && source.status === 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.setPreferred({ sourceId: source.id }), 'Fonte definida como preferida.', reload, showToast)}>Definir como preferida</button>}{source.status === 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.markUnavailable({ sourceId: source.id }), 'Fonte marcada como indisponível.', reload, showToast)}>Marcar como indisponível</button>}{source.status !== 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.reactivate({ sourceId: source.id }), 'Fonte reativada.', reload, showToast)}>Reativar</button>}{source.status !== 'archived' && <button onClick={() => void sourceAction(() => window.auri.sources.archive({ sourceId: source.id }), 'Fonte arquivada.', reload, showToast)}>Arquivar</button>}<button className="is-danger" onClick={() => setDeleteSource(source)}>Excluir permanentemente</button></KeyboardMenu></article>)}</div>{details.sources.length === 0 && <p className="inline-empty">Nenhuma fonte cadastrada.</p>}</Section>
       <NoteSection title="Minha nota" value={work.notes ?? ''} placeholder="Escreva suas impressões sobre a obra." onSave={async (value) => { await window.auri.works.update({ id: work.id, notes: value || null }); reload() }} />
       <Section title="Histórico" id="work-history">{historyError ? <div className="section-error"><p>Não foi possível carregar o histórico.</p><Button onClick={() => void loadHistory()}>Tentar novamente</Button></div> : <HistoryList history={history.slice(0, historyLimit)} onUndo={async (historyId) => { try { await window.auri.progress.undo({ historyId }); showToast({ kind: 'info', message: 'Alteração desfeita.' }); reload() } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) } }} />}{history.length > historyLimit && <Button onClick={() => setHistoryLimit((value) => value + 20)}>Mostrar mais</Button>}</Section>
     </div>
 
     {dialog === 'edit' && <WorkEditorDialog open details={details} onClose={() => setDialog(null)} onSaved={reload} />}
     {dialog === 'progress' && <ProgressDialog open work={work} sources={details.sources} onClose={() => setDialog(null)} onSaved={reload} />}
-    {dialog === 'source' && <SourceDialog open work={work} source={editingSource} onClose={() => { setDialog(null); setEditingSource(null) }} onSaved={reload} />}
+    {dialog === 'source' && <SourceDialog open workId={work.id} source={editingSource} onClose={() => { setDialog(null); setEditingSource(null) }} onSaved={reload} />}
     {dialog === 'cover' && <CoverDialog open work={work} onClose={() => setDialog(null)} onSaved={reload} />}
     {dialog === 'metadata' && <MetadataRefreshDialog open workId={work.id} onClose={() => setDialog(null)} onSaved={reload} />}
     <WorkMergeDialog open={mergeOpen} currentWork={work} onClose={() => setMergeOpen(false)} onMerged={(primaryWorkId) => { setMergeOpen(false); refreshData(); showToast({ kind: 'success', message: 'Obras mescladas.' }); if (primaryWorkId === id) { void loadDetails(); void loadHistory() } else navigate(`/work/${primaryWorkId}`) }} />
@@ -178,3 +204,16 @@ function HistoryList({ history, onUndo }: { history: ReadingHistory[]; onUndo(id
 function historyText(event: ReadingHistory): string { if (event.eventType === 'initial_progress') return `Progresso inicial definido como ${event.newChapter?.label}.`; if (event.eventType === 'undo') return `Alteração desfeita · ${event.oldChapter?.label ?? '—'} → ${event.newChapter?.label ?? '—'}`; return `${event.oldChapter?.label ?? '—'} → ${event.newChapter?.label ?? '—'}` }
 async function removeRelation(operation: () => Promise<void>, reload: () => void, showToast: ReturnType<typeof useToast>['showToast']) { try { await operation(); reload(); showToast({ kind: 'info', message: 'Informação removida.' }) } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) } }
 async function sourceAction(operation: () => Promise<unknown>, message: string, reload: () => void, showToast: ReturnType<typeof useToast>['showToast']) { try { await operation(); reload(); showToast({ kind: 'success', message }) } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) } }
+
+/** Mostra para onde “Continuar lendo” leva nesta fonte, ou por que não há destino. */
+function SeriesPageNote({ page }: { page?: SeriesPage }) {
+  if (!page) return null
+  if (page.state === 'unresolved') return <small className="source-row__series source-row__series--warning">Página da obra não identificada. O capítulo salvo não será aberto no lugar dela.</small>
+  if (!page.url) return <small className="source-row__series source-row__series--warning">Página da obra ainda não confirmada. Corrija o endereço ou tente de novo mais tarde.</small>
+  return <small className="source-row__series" title={page.url}>Página da obra: {seriesPath(page.url)}</small>
+}
+
+function seriesPath(url: string): string {
+  const parsed = new URL(url)
+  return `${parsed.hostname}${parsed.pathname}`
+}

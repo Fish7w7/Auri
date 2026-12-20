@@ -1,6 +1,6 @@
 {
   "name": "auri-desktop",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "description": "Biblioteca local-first para obras seriadas",
   "author": "Auri",
   "repository": {
@@ -128,9 +128,13 @@
       ]
     },
     "nsis": {
+      "oneClick": false,
       "installerIcon": "build/assets/icon.ico",
       "uninstallerIcon": "build/assets/icon.ico",
       "installerHeaderIcon": "build/assets/icon.ico",
+      "installerHeader": "build/assets/installerHeader.bmp",
+      "installerSidebar": "build/assets/installerSidebar.bmp",
+      "installerLanguages": ["en_US", "pt_BR"],
       "include": "build/nsis/installer.nsh",
       "perMachine": false,
       "createDesktopShortcut": true,

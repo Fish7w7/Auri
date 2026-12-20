@@ -247,3 +247,29 @@ function firstUrl(...values: Array<string | null | undefined>): string | null {
 
 function asText(value: unknown): string | null { return typeof value === 'string' ? value : null }
 function isObject(value: unknown): value is JsonObject { return typeof value === 'object' && value !== null && !Array.isArray(value) }
+
+/**
+ * Endereços da obra declarados por uma página de capítulo no JSON-LD (`isPartOf`).
+ * Só a evidência; quem chama decide se ela corresponde à fonte esperada.
+ */
+export function extractSeriesEvidence(html: string, baseUrl: string): string[] {
+  const urls = new Set<string>()
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attributes = parseAttributes(match[1])
+    if (attributes.type?.split(';', 1)[0]?.trim().toLocaleLowerCase('en-US') !== 'application/ld+json') continue
+    try {
+      const parsed = JSON.parse(match[2].trim().replace(/^<!--|-->$/g, '').trim()) as unknown
+      for (const candidate of flattenJsonLd(parsed)) {
+        const parents = Array.isArray(candidate.isPartOf) ? candidate.isPartOf : [candidate.isPartOf]
+        for (const parent of parents) {
+          const raw = typeof parent === 'string' ? parent : isObject(parent) ? parent.url ?? parent['@id'] : null
+          if (typeof raw !== 'string') continue
+          try { urls.add(new URL(raw, baseUrl).toString()) } catch { /* endereço inválido não conta como evidência */ }
+        }
+      }
+    } catch {
+      // JSON-LD inválido não é evidência.
+    }
+  }
+  return [...urls]
+}

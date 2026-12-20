@@ -20,6 +20,7 @@ export interface ProtocolHandlerDependencies {
   sources: SourceService
   progress: ProgressService
   desktop: DesktopCommandService
+  onSourceAdded?(): void
 }
 
 export function createProtocolHandlers(dependencies: ProtocolHandlerDependencies, capabilities: () => KnownCapability[]): ProtocolHandlerMap {
@@ -34,6 +35,7 @@ export function createProtocolHandlers(dependencies: ProtocolHandlerDependencies
     'desktop.openAddWork': (params) => { dependencies.desktop.openAddWork(params); return { opened: true } },
     'source.add': (params) => {
       const source = addSource(dependencies.sources, params)
+      dependencies.onSourceAdded?.()
       dependencies.desktop.notifyWorkChanged({ workId: params.workId, kind: 'source' })
       return { source: sourceSummary(source) }
     },

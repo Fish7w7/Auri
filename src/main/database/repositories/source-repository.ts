@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import type { LibrarySourceEntry } from '@shared/contracts'
 import type { Source } from '@shared/types/domain'
 import { normalizeSearchText } from '@shared/utils/normalize-search-text'
 
@@ -64,6 +65,13 @@ export class SourceRepository {
     return this.mapMany(
       this.db.prepare(`SELECT ${SOURCE_COLUMNS} FROM sources ORDER BY created_at`).all() as SourceRow[]
     )
+  }
+
+  listForLibrary(): LibrarySourceEntry[] {
+    const rows = this.db.prepare(`SELECT sources.*, works.title AS work_title
+      FROM sources JOIN works ON works.id = sources.work_id
+      WHERE works.deleted_at IS NULL`).all() as Array<SourceRow & { work_title: string }>
+    return rows.map((row) => ({ source: this.map(row), workTitle: row.work_title }))
   }
 
   findByStoredUrls(urls: readonly string[]): Source[] {

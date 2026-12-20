@@ -4,10 +4,13 @@ import type { BrowserExtensionService } from '../services/browser-extension-serv
 import { APP_BRAND } from '@shared/constants/app-branding'
 import { DomainError, type ApiResult } from '@shared/errors/domain-error'
 import type { Logger } from '../logging/logger'
+import type { ChapterTrackingService } from '../services/chapter-tracking/chapter-tracking-service'
+import type { SeriesPageService } from '../services/series-page/series-page-service'
 import type { LibraryService } from '../services/library-service'
 import type { ProgressService } from '../services/progress-service'
 import type { SourceService } from '../services/source-service'
 import type { SettingsService } from '../services/settings-service'
+import type { FirstStepsService } from '../services/first-steps-service'
 import type { SystemService } from '../services/system-service'
 import type { WorkService } from '../services/work-service'
 import type { WorkDetailsService } from '../services/work-details-service'
@@ -29,7 +32,10 @@ export interface IpcServices {
   progress: ProgressService
   sources: SourceService
   library: LibraryService
+  chapters: ChapterTrackingService
+  seriesPages: SeriesPageService
   settings: SettingsService
+  firstSteps: FirstStepsService
   details: WorkDetailsService
   assets: AssetService
   covers: CoverService
@@ -52,6 +58,17 @@ export interface IpcHandlerOptions {
   selectDiagnosticFile?(event: IpcMainInvokeEvent): Promise<string | null>
   searchLibrary?(request: unknown): unknown
 }
+
+const FIRST_STEPS_DATA_CHANGES = new Set<string>([
+  IPC_CHANNELS.works.create, IPC_CHANNELS.works.createDetailed, IPC_CHANNELS.works.updateDetailed,
+  IPC_CHANNELS.works.addReviewedSource, IPC_CHANNELS.sources.create, IPC_CHANNELS.metadata.import,
+  IPC_CHANNELS.transfer.applyImport
+])
+
+/** Mudanças que podem criar ou alterar o endereço de uma fonte. */
+const SOURCE_CHANGES = new Set<string>([
+  ...FIRST_STEPS_DATA_CHANGES, IPC_CHANNELS.sources.update, IPC_CHANNELS.sources.reactivate
+])
 
 export function registerIpcHandlers(services: IpcServices, logger: Logger, options: IpcHandlerOptions = {}): () => void {
   ipcMain.handle(IPC_CHANNELS.system.getStatus, () => {
@@ -118,11 +135,13 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
     [IPC_CHANNELS.sources.create, (request) => services.sources.createSource(request)],
     [IPC_CHANNELS.sources.update, (request) => services.sources.updateSource(request)],
     [IPC_CHANNELS.sources.list, (request) => services.sources.listByWork(request)],
+    [IPC_CHANNELS.sources.listLibrary, () => services.sources.listLibrary()],
     [IPC_CHANNELS.sources.setPreferred, (request) => services.sources.setPreferredSource(request)],
     [IPC_CHANNELS.sources.archive, (request) => services.sources.archiveSource(request)],
     [IPC_CHANNELS.sources.markUnavailable, (request) => services.sources.markSourceUnavailable(request)],
     [IPC_CHANNELS.sources.reactivate, (request) => services.sources.reactivateSource(request)],
     [IPC_CHANNELS.sources.markUsed, (request) => services.sources.markSourceUsed(request)],
+    [IPC_CHANNELS.sources.seriesPages, (request) => services.seriesPages.listForWork(request)],
     [IPC_CHANNELS.sources.deletePermanently, (request) => services.sources.deleteSourcePermanently(request)],
     [IPC_CHANNELS.aliases.list, (request) => services.details.listAliases(request)],
     [IPC_CHANNELS.aliases.create, (request) => services.details.createAlias(request)],
@@ -182,8 +201,13 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
     [IPC_CHANNELS.library.summary, () => services.library.getSummary()],
     [IPC_CHANNELS.library.home, (request) => services.library.getHome(request)],
     [IPC_CHANNELS.library.statistics, (request) => services.library.getStatistics(request)],
+    [IPC_CHANNELS.chapters.overview, () => services.chapters.overview()],
+    [IPC_CHANNELS.chapters.check, (request) => services.chapters.startCheck(request)],
+    [IPC_CHANNELS.chapters.checkState, () => services.chapters.getState()],
     [IPC_CHANNELS.settings.get, () => services.settings.getSettings()],
     [IPC_CHANNELS.settings.update, (request) => services.settings.updateSettings(request)],
+    [IPC_CHANNELS.settings.getFirstSteps, () => services.firstSteps.getProgress()],
+    [IPC_CHANNELS.settings.dismissFirstSteps, () => services.firstSteps.dismiss()],
     [IPC_CHANNELS.backup.state, () => services.backups.getState()],
     [IPC_CHANNELS.backup.create, () => services.backups.createBackup('manual')],
     [IPC_CHANNELS.backup.chooseDirectory, async (_request, event) => {
@@ -249,7 +273,10 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
     ipcMain.handle(channel, async (event, request: unknown): Promise<ApiResult<unknown>> => {
       logger.debug('ipc', 'Operação de domínio recebida.', { event: channel })
       try {
-        return { ok: true, data: await operation(request, event) }
+        const data = await operation(request, event)
+        if (FIRST_STEPS_DATA_CHANGES.has(channel)) services.firstSteps.recordLibraryChange()
+        if (SOURCE_CHANGES.has(channel)) services.seriesPages.schedule()
+        return { ok: true, data }
       } catch (error) {
         if (error instanceof DomainError) {
           logger.warn('ipc', 'Operação de domínio rejeitada.', { event: channel, errorCode: error.code })

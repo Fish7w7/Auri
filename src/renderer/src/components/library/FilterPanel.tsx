@@ -10,6 +10,12 @@ const PROGRESS_OPTIONS = [
 
 type ProgressFilter = typeof PROGRESS_OPTIONS[number]['value']
 
+const CHAPTER_OPTIONS = [
+  { value: undefined, label: 'Qualquer quantidade' },
+  { value: 1, label: '1 ou mais' },
+  { value: 5, label: '5 ou mais' }
+] as const
+
 export function toggleFilterValue<T>(selected: readonly T[], value: T): T[] {
   return selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value]
 }
@@ -20,6 +26,7 @@ export function getActiveLibraryFilterCount(query: LibraryQuery): number {
     + Number(Boolean(query.publicationStatuses?.length))
     + Number(query.favorite === true)
     + Number(query.hasProgress !== undefined)
+    + Number(query.pendingChapters !== undefined)
 }
 
 export function clearLibraryFilters(query: LibraryQuery): LibraryQuery {
@@ -79,6 +86,7 @@ export function FilterPanel({ id, query, onChange, onClose }: { id: string; quer
       <div className="filter-popover__secondary">
         <fieldset className="filter-group filter-group--other"><legend>Outros</legend><FilterOption checked={query.favorite === true} label="Somente favoritos" onChange={() => onChange({ ...query, favorite: query.favorite ? undefined : true })} /></fieldset>
         <fieldset className="filter-group filter-group--progress"><legend>Progresso</legend><div className="filter-progress" role="group" aria-label="Filtro de progresso">{PROGRESS_OPTIONS.map((option) => <button key={option.value} type="button" aria-pressed={progressFilterValue(query) === option.value} onClick={() => onChange({ ...query, hasProgress: progressFilterQueryValue(option.value) })}>{option.label}</button>)}</div></fieldset>
+        <fieldset className="filter-group filter-group--progress filter-group--chapters"><legend>Capítulos pra ler</legend><div className="filter-progress filter-progress--chapters" role="group" aria-label="Capítulos pra ler">{CHAPTER_OPTIONS.map((option) => <button key={option.label} type="button" aria-pressed={query.pendingChapters === option.value} onClick={() => onChange({ ...query, pendingChapters: option.value })}>{option.label}</button>)}</div><small className="filter-group__hint">Usa a última verificação de cada fonte.</small></fieldset>
       </div>
     </div>
     <div className="filter-popover__footer"><Button variant="ghost" disabled={activeCount === 0} onClick={() => onChange(clearLibraryFilters(query))}>Limpar filtros</Button><Button variant="primary" onClick={onClose}>Fechar</Button></div>

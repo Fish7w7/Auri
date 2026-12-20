@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import Database from 'better-sqlite3'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { DataPaths } from '@shared/contracts'
+import { ChapterCheckRepository } from '@main/database/repositories/chapter-check-repository'
 import { SUPPORTED_SCHEMA_VERSION } from '@main/database/migrations'
 import { BackupService } from '@main/services/backup/backup-service'
 import { createZip, extractZip } from '@main/services/backup/zip-archive'
@@ -89,6 +90,8 @@ describe('BackupService', () => {
         ALTER TABLE sources DROP COLUMN normalized_domain;
         DROP INDEX idx_works_home_visibility;
         ALTER TABLE works DROP COLUMN hidden_from_home;
+        DROP TABLE source_chapter_checks;
+        DROP TABLE source_series_pages;
         DELETE FROM schema_migrations WHERE version > 1;
       `)
       legacyDatabase.close()
@@ -111,6 +114,7 @@ describe('BackupService', () => {
       }
       expect(restored.prepare('SELECT favorite, hidden_from_home, notes, last_read_note, cover_type, cover_custom_path FROM works').get()).toMatchObject({ favorite: 1, hidden_from_home: 0, notes: 'Nota preservada', last_read_note: 'Parei aqui', cover_type: 'custom', cover_custom_path: 'covers/custom/legacy.webp' })
       expect(restored.prepare('SELECT is_preferred FROM sources').get()).toMatchObject({ is_preferred: 1 })
+      expect(restored.prepare('SELECT COUNT(*) FROM source_chapter_checks').pluck().get()).toBe(0)
     } finally { restored.close() }
     expect(readFileSync(join(paths.assets, 'covers', 'custom', 'legacy.webp'), 'utf8')).toBe('capa legada')
     expect(JSON.parse(readFileSync(paths.settings, 'utf8'))).toMatchObject({ cardSize: 'large' })
@@ -168,12 +172,16 @@ describe('BackupService', () => {
     const { paths, fixture, settings } = setup()
     const before = createMinimalWork(fixture, 'Antes')
     fixture.services.works.updateWork({ id: before.id, hiddenFromHome: true })
+    const source = fixture.services.sources.createSource({ workId: before.id, seriesUrl: 'https://toonlivre.net/antes' })
+    const chapters = [{ label: '41', number: 41, url: 'https://toonlivre.net/antes/41' }]
+    fixture.repositories.chapterChecks.saveSuccess(source.id, 'https://toonlivre.net/antes', chapters, '2026-08-16T12:00:00.000Z')
     settings.updateSettings({ cardSize: 'large' })
     writeFileSync(join(paths.assets, 'custom.webp'), 'custom original')
     let restarted = false
     const service = new BackupService(fixture.db, paths, settings, new TestLogger(), '0.1.0', SUPPORTED_SCHEMA_VERSION, { closeDatabase: () => fixture.db.close(), restartApplication: () => { restarted = true } })
     const backup = await service.createBackup()
     createMinimalWork(fixture, 'Depois')
+    fixture.repositories.chapterChecks.saveSuccess(source.id, 'https://toonlivre.net/antes', [], '2026-08-17T12:00:00.000Z')
     settings.updateSettings({ cardSize: 'small' })
     writeFileSync(join(paths.assets, 'stale.webp'), 'stale')
     writeFileSync(join(paths.coverCache, 'remote.webp'), 'cache')
@@ -181,6 +189,7 @@ describe('BackupService', () => {
     const restored = new Database(paths.database, { readonly: true })
     expect((restored.prepare('SELECT COUNT(*) AS count FROM works').get() as { count: number }).count).toBe(1)
     expect(restored.prepare('SELECT hidden_from_home FROM works').pluck().get()).toBe(1)
+    expect(new ChapterCheckRepository(restored).listAll()).toMatchObject([{ sourceId: source.id, chapters, checkedAt: '2026-08-16T12:00:00.000Z' }])
     restored.close()
     expect(readFileSync(join(paths.assets, 'custom.webp'), 'utf8')).toBe('custom original')
     expect(() => readFileSync(join(paths.assets, 'stale.webp'))).toThrow()

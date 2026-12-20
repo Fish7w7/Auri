@@ -28,8 +28,46 @@ const applicationPng = await sharp(source, { density: 384 })
 await Promise.all([
   writeFile(publicPng, applicationPng),
   writeFile(buildPng, applicationPng),
-  writeFile(icoPath, createIco(pngEntries))
+  writeFile(icoPath, createIco(pngEntries)),
+  writeInstallerBitmap('installerSidebar.bmp', 164, 314, 112, 116, ['#1e2a40', '#090d15']),
+  writeInstallerBitmap('installerHeader.bmp', 150, 57, 40, 9, ['#f7f0da', '#efe1b8'])
 ])
+
+async function writeInstallerBitmap(name, width, height, iconSize, iconTop, [start, end]) {
+  const background = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+    <defs><linearGradient id="background" x2="100%" y2="100%">
+      <stop stop-color="${start}"/><stop offset="1" stop-color="${end}"/>
+    </linearGradient></defs>
+    <rect width="${width}" height="${height}" fill="url(#background)"/>
+    <rect y="${height - 2}" width="${width}" height="2" fill="#d8b76a"/>
+  </svg>`)
+  const icon = await sharp(applicationPng).resize(iconSize, iconSize).png().toBuffer()
+  const { data } = await sharp(background)
+    .composite([{ input: icon, left: Math.floor((width - iconSize) / 2), top: iconTop }])
+    .removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  // NSIS MUI loads uncompressed BMP files. Store BGR rows bottom-up, padded to four bytes.
+  const stride = Math.ceil(width * 3 / 4) * 4
+  const bitmap = Buffer.alloc(54 + stride * height)
+  bitmap.write('BM')
+  bitmap.writeUInt32LE(bitmap.length, 2)
+  bitmap.writeUInt32LE(54, 10)
+  bitmap.writeUInt32LE(40, 14)
+  bitmap.writeInt32LE(width, 18)
+  bitmap.writeInt32LE(height, 22)
+  bitmap.writeUInt16LE(1, 26)
+  bitmap.writeUInt16LE(24, 28)
+  bitmap.writeUInt32LE(stride * height, 34)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const rgb = (y * width + x) * 3
+      const bgr = 54 + (height - 1 - y) * stride + x * 3
+      bitmap[bgr] = data[rgb + 2]
+      bitmap[bgr + 1] = data[rgb + 1]
+      bitmap[bgr + 2] = data[rgb]
+    }
+  }
+  await writeFile(join(buildDirectory, name), bitmap)
+}
 
 function createIco(entries) {
   const headerSize = 6

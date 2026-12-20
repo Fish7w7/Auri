@@ -162,6 +162,7 @@ export class BackupService {
       utimesSync(finalPath, backupDate, backupDate)
       const record = this.toRecord(finalPath, manifest)
       this.logger.info('backup', 'Backup criado.', { event: 'backup.created', type, workCount: manifest.workCount, size: record.size, durationMs: Date.now() - startedAt })
+      if (type === 'manual') this.recordManualBackup()
       return record
     } catch (error) {
       rmSync(temporaryPath, { force: true })
@@ -171,6 +172,13 @@ export class BackupService {
     } finally {
       rmSync(stage, { recursive: true, force: true })
     }
+  }
+
+  private recordManualBackup(): void {
+    const progress = this.settings.getSettings().firstSteps
+    if (!progress || progress.backupCreated) return
+    try { this.settings.saveFirstSteps({ ...progress, backupCreated: true }) }
+    catch { this.logger.warn('backup', 'Backup criado, mas Primeiros Passos não foi atualizado.', { event: 'first_steps.backup_save_failed' }) }
   }
 
   private validateExtracted(root: string): BackupManifest {
@@ -225,9 +233,14 @@ export class BackupService {
     const cleanup = [databaseNext, databaseRollback, settingsNext, settingsRollback, assetsNext, assetsRollback]
     for (const target of cleanup) rmSync(target, { recursive: true, force: true })
     copyFileSync(join(root, 'library.db'), databaseNext)
-    if (entries.includes('settings.json')) {
-      const restoredSettings = appSettingsSchema.parse(JSON.parse(readFileSync(join(root, 'settings.json'), 'utf8')))
-      restoredSettings.backupDirectory = this.settings.getSettings().backupDirectory
+    const currentSettings = this.settings.getSettings()
+    const includesSettings = entries.includes('settings.json')
+    if (includesSettings || currentSettings.firstSteps) {
+      const restoredSettings = includesSettings
+        ? appSettingsSchema.parse(JSON.parse(readFileSync(join(root, 'settings.json'), 'utf8')))
+        : appSettingsSchema.parse({})
+      if (includesSettings) restoredSettings.backupDirectory = currentSettings.backupDirectory
+      restoredSettings.firstSteps = currentSettings.firstSteps
       writeFileSync(settingsNext, `${JSON.stringify(restoredSettings, null, 2)}\n`, 'utf8')
     }
     mkdirSync(assetsNext, { recursive: true })

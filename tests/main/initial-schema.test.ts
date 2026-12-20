@@ -9,12 +9,12 @@ describe('schema SQLite atual', () => {
 
   afterEach(() => db?.close())
 
-  it('migra schema 0 para 3 e cria todas as tabelas', () => {
+  it('migra schema 0 para 5 e cria todas as tabelas', () => {
     db = new Database(':memory:')
     db.pragma('foreign_keys = ON')
     const runner = new MigrationRunner(db, new TestLogger(), createMigrations(db))
 
-    expect(runner.run()).toBe(3)
+    expect(runner.run()).toBe(5)
 
     const tables = new Set(
       (
@@ -36,6 +36,8 @@ describe('schema SQLite atual', () => {
         'work_tags',
         'collections',
         'collection_items',
+        'source_chapter_checks',
+        'source_series_pages',
         'sources',
         'reading_history',
         'metadata_overrides'
@@ -48,8 +50,8 @@ describe('schema SQLite atual', () => {
   it('cria os índices obrigatórios e não reaplica a migration', () => {
     db = new Database(':memory:')
     const runner = new MigrationRunner(db, new TestLogger(), createMigrations(db))
-    expect(runner.run()).toBe(3)
-    expect(runner.run()).toBe(3)
+    expect(runner.run()).toBe(5)
+    expect(runner.run()).toBe(5)
 
     const indexes = new Set(
       (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{ name: string }>).map(
@@ -91,7 +93,7 @@ describe('schema SQLite atual', () => {
       id, work_id, name, domain, status, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?)`).run('source', 'work', 'Leitor Ágil', 'MangaDex.ORG', 'archived', '2026-08-01', '2026-08-01')
 
-    expect(new MigrationRunner(db, new TestLogger(), migrations).run()).toBe(3)
+    expect(new MigrationRunner(db, new TestLogger(), migrations).run()).toBe(5)
     expect(db.prepare('SELECT normalized_name, normalized_domain FROM sources WHERE id = ?').get('source')).toEqual({
       normalized_name: 'leitor agil',
       normalized_domain: 'mangadex org'

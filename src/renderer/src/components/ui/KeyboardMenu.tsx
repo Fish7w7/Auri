@@ -42,6 +42,7 @@ export function KeyboardMenu({ className, label, children, triggerSize = 'regula
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const initialFocus = useRef<'first' | 'last' | null>(null)
   const reactId = useId()
   const triggerId = `${reactId}-trigger`
   const menuId = `${reactId}-menu`
@@ -55,7 +56,8 @@ export function KeyboardMenu({ className, label, children, triggerSize = 'regula
     if (restoreFocus) window.requestAnimationFrame(() => triggerRef.current?.focus())
   }, [menuId])
 
-  const openMenu = () => {
+  const openMenu = (focus: 'first' | 'last' | null = null) => {
+    initialFocus.current = focus
     setPosition(null)
     menuCoordinator.open(menuId, () => {
       setOpen(false)
@@ -74,11 +76,16 @@ export function KeyboardMenu({ className, label, children, triggerSize = 'regula
       closeMenu(true)
       return
     }
+    if (event.key === 'Tab') {
+      triggerRef.current?.focus({ preventScroll: true })
+      closeMenu()
+      return
+    }
     const items = buttons()
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || !items.length) return
     event.preventDefault()
     const current = items.indexOf(document.activeElement as HTMLButtonElement)
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (current + 1 + items.length) % items.length : (current - 1 + items.length) % items.length
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (current + 1) % items.length : (current <= 0 ? items.length - 1 : current - 1)
     items[next]?.focus()
   }
 
@@ -91,7 +98,7 @@ export function KeyboardMenu({ className, label, children, triggerSize = 'regula
     const trigger = triggerRef.current
     const menu = menuRef.current
     if (!trigger || !menu) return
-    for (const button of buttons()) button.setAttribute('role', 'menuitem')
+    for (const button of menu.querySelectorAll(':scope > button')) button.setAttribute('role', 'menuitem')
     const anchor = trigger.getBoundingClientRect()
     const menuBounds = menu.getBoundingClientRect()
     const placement = chooseMenuPlacement(anchor.top, anchor.bottom, menuBounds.height, window.innerHeight)
@@ -105,6 +112,14 @@ export function KeyboardMenu({ className, label, children, triggerSize = 'regula
       placement
     })
   }, [buttons, open, portalTarget])
+
+  useLayoutEffect(() => {
+    if (!position || !initialFocus.current) return
+    const items = buttons()
+    const target = initialFocus.current === 'last' ? items.at(-1) : items[0]
+    initialFocus.current = null
+    target?.focus({ preventScroll: true })
+  }, [buttons, position])
 
   useEffect(() => {
     if (!open) return
@@ -147,7 +162,13 @@ export function KeyboardMenu({ className, label, children, triggerSize = 'regula
 
   return <>
     <div ref={rootRef} className={className} data-keyboard-menu data-open={open || undefined} onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} onKeyDown={handleKeyDown}>
-      <OverflowButton ref={triggerRef} id={triggerId} className="keyboard-menu__trigger" label={label} size={triggerSize} variant={triggerVariant} disabled={disabled} data-dialog-initial-focus={initialDialogFocus || undefined} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => open ? closeMenu() : openMenu()} />
+      <OverflowButton ref={triggerRef} id={triggerId} className="keyboard-menu__trigger" label={label} size={triggerSize} variant={triggerVariant} disabled={disabled} data-dialog-initial-focus={initialDialogFocus || undefined} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined}
+        onClick={(event) => open ? closeMenu() : openMenu(event.detail === 0 ? 'first' : null)}
+        onKeyDown={(event) => {
+          if (open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
+          event.preventDefault()
+          openMenu(event.key === 'ArrowUp' ? 'last' : 'first')
+        }} />
     </div>
     {open && portalTarget && createPortal(
       <div

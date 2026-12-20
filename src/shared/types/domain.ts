@@ -30,6 +30,7 @@ export type LibrarySort =
   | 'chapter_desc'
   | 'rating_desc'
   | 'user_status'
+  | 'pending_desc'
 
 export type LibraryView = 'grid' | 'list'
 export type CardSize = 'small' | 'medium' | 'large'

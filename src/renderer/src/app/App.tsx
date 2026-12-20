@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { AppSettings, LibrarySummary, UpdateSettingsRequest } from '@shared/contracts'
 import { AppContext } from './app-context'
+import { ChapterTrackingProvider } from './chapter-tracking'
 import { useRoute } from './navigation'
 import { Sidebar } from '../components/shell/Sidebar'
 import { AddWorkDialog } from '../components/work/AddWorkDialog'
 import { ToastProvider } from '../components/ui/Toast'
 import { HomePage } from '../pages/HomePage'
 import { LibraryPage } from '../pages/LibraryPage'
+import { LibrarySourcesPage } from '../pages/LibrarySourcesPage'
 import { TrashPage } from '../pages/TrashPage'
 import { SettingsPage } from '../pages/SettingsPage'
 import { WorkPage } from '../pages/WorkPage'
@@ -24,7 +26,7 @@ import { getActiveLibraryNavigationSnapshot } from './navigation-session'
 import { navigateToWork } from './navigation'
 import type { WorkCommand } from '../lib/quick-search'
 
-const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [] }
+const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [], firstSteps: null }
 const EMPTY_SUMMARY: LibrarySummary = { total: 0, favorite: 0, byStatus: { want_to_read: 0, reading: 0, paused: 0, waiting: 0, completed: 0, dropped: 0 } }
 
 export function App() {
@@ -110,11 +112,16 @@ function AppShell() {
       else navigateToWork(workId, 'direct')
     } else navigateToWork(workId, route.page === 'statistics' ? 'statistics' : 'direct')
   }, [route])
-  const openWorkCommand = (id: string, action: WorkCommand) => {
+  const openWorkCommand = useCallback((id: string, action: WorkCommand) => {
     setWorkCommand({ id, action })
     if (workId !== id) openWorkFromQuickSearch(id)
-  }
-  const context = useMemo(() => ({ settings, summary, updateSettings, refreshData, openAddWork: () => dispatchAddDialog({ type: 'open-manual' }), openWorkFromQuickSearch }), [openWorkFromQuickSearch, refreshData, settings, summary, updateSettings])
+  }, [openWorkFromQuickSearch, workId])
+  const context = useMemo(() => ({
+    settings, summary, updateSettings, refreshData,
+    openAddWork: () => dispatchAddDialog({ type: 'open-manual' }),
+    openWorkFromQuickSearch,
+    openWorkSource: (id: string) => openWorkCommand(id, 'source')
+  }), [openWorkCommand, openWorkFromQuickSearch, refreshData, settings, summary, updateSettings])
 
   if (startupFailed) throw new Error('Não foi possível iniciar os serviços do Auri.')
 
@@ -122,14 +129,14 @@ function AppShell() {
     : route.page === 'work' ? initialPage === `work:${route.id}` : true
 
   return <>
-    {ready && <AppContext.Provider value={context}><KeyboardShortcutsProvider paused={!introComplete} onQuickSearch={() => {
+    {ready && <AppContext.Provider value={context}><ChapterTrackingProvider><KeyboardShortcutsProvider paused={!introComplete} onQuickSearch={() => {
     if (quickSearchOpen) document.querySelector<HTMLInputElement>('.quick-search input')?.focus()
     else setQuickSearchOpen(true)
   }} onAddWork={() => dispatchAddDialog({ type: 'open-manual' })} canAddWork={route.page !== 'settings'}><div className="app-shell" inert={!introComplete}>
       <Sidebar route={route} summary={summary} compact={settings.sidebarCompact} onToggleCompact={() => void updateSettings({ sidebarCompact: !settings.sidebarCompact })} />
       <main className="app-content" id="main-content">
         {route.page === 'home' && <HomePage onInitialReady={introComplete ? undefined : markHomeReady} />}
-        {route.page === 'library' && <LibraryPage key={`${route.status ?? 'all'}:${route.favorite ?? false}:${route.sort ?? 'default'}`} initialStatus={route.status} initialFavorite={route.favorite} initialSort={route.sort} />}
+        {route.page === 'library' && (route.view === 'sources' ? <LibrarySourcesPage /> : <LibraryPage key={`${route.status ?? 'all'}:${route.favorite ?? false}:${route.sort ?? 'default'}:${route.pendingChapters ?? 0}`} initialStatus={route.status} initialFavorite={route.favorite} initialSort={route.sort} initialPendingChapters={route.pendingChapters} />)}
         {route.page === 'trash' && <TrashPage />}
         {route.page === 'settings' && <SettingsPage key={route.section ?? 'appearance'} initialSection={route.section} />}
         {route.page === 'collections' && <CollectionsPage collectionId={route.id} />}
@@ -138,7 +145,7 @@ function AppShell() {
       </main>
       <AddWorkDialog open={introComplete && addDialog.open} draft={addDialog.draft} onClose={() => dispatchAddDialog({ type: 'close' })} onCreated={refreshData} />
       <QuickSearchDialog open={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} currentWorkId={workId ?? undefined} onWorkCommand={openWorkCommand} />
-    </div></KeyboardShortcutsProvider></AppContext.Provider>}
+    </div></KeyboardShortcutsProvider></ChapterTrackingProvider></AppContext.Provider>}
     {!introComplete && <StartupIntro cinematic={cinematic} ready={ready && pageReady} onComplete={completeIntro} />}
   </>
 }

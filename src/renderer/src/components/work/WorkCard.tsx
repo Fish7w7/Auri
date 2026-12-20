@@ -1,4 +1,5 @@
 import type { Work } from '@shared/contracts'
+import { ChapterCount } from '../chapters/ChapterCount'
 import { formatChapter, formatRelativeDate } from '../../lib/format'
 import { WorkActions } from './WorkActions'
 import { WorkCover } from './WorkCover'
@@ -19,7 +20,7 @@ interface Props {
 export function WorkCard({ work, onOpen, onFavorite, onIncrement, onTrash, onRemoveFromCollection, selectionMode = false, selected = false, onSelect }: Props) {
   const activate = () => { if (!selectionMode) onOpen(work) }
   return (
-    <article className={`work-card ${selectionMode ? 'is-selection-mode' : ''} ${selected ? 'is-selected' : ''}`} onClick={selectionMode ? (event) => onSelect?.(work, event.shiftKey) : undefined}>
+    <article data-work-id={work.id} className={`work-card ${selectionMode ? 'is-selection-mode' : ''} ${selected ? 'is-selected' : ''}`} onClick={selectionMode ? (event) => onSelect?.(work, event.shiftKey) : undefined}>
       <button className="work-card__open" onClick={activate} aria-pressed={selectionMode ? selected : undefined} aria-label={selectionMode ? `${selected ? 'Desmarcar' : 'Selecionar'} ${work.title}` : `Abrir ${work.title}`}>
         <WorkCover work={work} />
       </button>
@@ -29,7 +30,7 @@ export function WorkCard({ work, onOpen, onFavorite, onIncrement, onTrash, onRem
           <h3 title={work.title}>{work.title}</h3>
           {work.favorite && <span className="favorite-mark" aria-label="Favorito">★</span>}
         </div>
-        <p className="work-card__progress">{formatChapter(work.lastReadChapter?.label)}</p>
+        <p className="work-card__progress">{formatChapter(work.lastReadChapter?.label)}<ChapterCount workId={work.id} compact /></p>
         <div className="work-card__meta"><WorkStatusBadge status={work.userStatus} /><span>{formatRelativeDate(work.lastReadAt)}</span></div>
       </div>
       {!selectionMode && <WorkActions work={work} onFavorite={onFavorite} onIncrement={onIncrement} onTrash={onTrash} onRemoveFromCollection={onRemoveFromCollection} />}

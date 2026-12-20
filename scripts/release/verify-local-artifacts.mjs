@@ -82,7 +82,7 @@ assert.equal(update.sha512, hash('sha512', 'base64'))
 assert.equal(update.files.length, 1)
 assert.deepEqual({ url: update.files[0].url, size: update.files[0].size, sha512: update.files[0].sha512 }, { url: filename, size: setup.length, sha512: hash('sha512', 'base64') })
 const compatibility = JSON.parse(readFileSync(join(release, 'auri-compatibility.json'), 'utf8'))
-assert.deepEqual(compatibility, { version: pkg.version, minSchema: 1, maxSchema: 3 })
+assert.deepEqual(compatibility, { version: pkg.version, minSchema: 1, maxSchema: 5 })
 
 const blockmapBytes = readFileSync(setupPath + '.blockmap')
 const blockmap = JSON.parse(gunzipSync(blockmapBytes).toString())

@@ -1,7 +1,7 @@
 import { normalizeSearchText } from '@shared/utils/normalize-search-text'
 import type { IconName } from '../components/ui/Icon'
 
-export type WorkCommand = 'edit' | 'progress' | 'history'
+export type WorkCommand = 'edit' | 'progress' | 'history' | 'source'
 
 export type QuickSearchAction = {
   id: string

@@ -156,7 +156,7 @@ describe('UpdateService', () => {
     service.setDirty({ scope: 'work-editor', dirty: false })
     service.installUpdate()
     service.installUpdate()
-    expect(updater.adapter.quitAndInstall).toHaveBeenCalledOnce()
+    expect(updater.adapter.quitAndInstall).toHaveBeenCalledExactlyOnceWith(true, true)
   })
 
   it('normaliza o formato real de release notes acumuladas do electron-updater', () => {

@@ -10,6 +10,30 @@ export interface HomeSectionModel {
   emptyDescription?: string
 }
 
+/** Ordem já exibida em cada seção; cartões não trocam de lugar enquanto a Home é usada. */
+export type HomeOrder = Record<string, string[]>
+
+export function keepHomeOrder(order: HomeOrder, data: HomeData): { order: HomeOrder; data: HomeData } {
+  const next = { ...order }
+  const keep = (key: string, works: Work[]) => {
+    const known = order[key] ?? []
+    const ids = [...known, ...works.map((work) => work.id).filter((id) => !known.includes(id))]
+    next[key] = ids
+    return [...works].sort((left, right) => ids.indexOf(left.id) - ids.indexOf(right.id))
+  }
+  return {
+    data: {
+      ...data,
+      continueReading: keep('continueReading', data.continueReading),
+      recent: keep('recent', data.recent),
+      favorites: keep('favorites', data.favorites),
+      recentlyAdded: keep('recentlyAdded', data.recentlyAdded),
+      pinnedCollections: data.pinnedCollections.map((section) => ({ ...section, works: keep(section.collection.id, section.works) }))
+    },
+    order: next
+  }
+}
+
 export function getVisibleHomeSections(data: HomeData, preferences: HomePreferences): HomeSectionModel[] {
   const builtIn: Record<string, HomeSectionModel> = {
     continueReading: { key: 'continueReading', title: 'Continuar lendo', works: data.continueReading, viewAllPath: '/library/status/reading', emptyTitle: 'Nada para continuar por enquanto.', emptyDescription: 'Quando você começar uma obra, ela aparecerá aqui.' },

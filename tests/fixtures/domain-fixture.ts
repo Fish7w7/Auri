@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3'
 import { AliasRepository } from '@main/database/repositories/alias-repository'
+import { ChapterCheckRepository } from '@main/database/repositories/chapter-check-repository'
 import { CollectionRepository } from '@main/database/repositories/collection-repository'
 import { CreatorRepository } from '@main/database/repositories/creator-repository'
 import { ExternalRefRepository } from '@main/database/repositories/external-ref-repository'
@@ -11,6 +12,8 @@ import { TagRepository } from '@main/database/repositories/tag-repository'
 import { WorkRepository } from '@main/database/repositories/work-repository'
 import { createMigrations } from '@main/database/migrations'
 import { MigrationRunner } from '@main/database/migrations/migration-runner'
+import { ChapterTrackingService } from '@main/services/chapter-tracking/chapter-tracking-service'
+import type { PageTransport } from '@main/services/url-metadata/types'
 import { LibraryService } from '@main/services/library-service'
 import { ProgressService } from '@main/services/progress-service'
 import { SourceService } from '@main/services/source-service'
@@ -25,7 +28,11 @@ import { WorkResolutionRepository } from '@main/database/repositories/work-resol
 import { WorkMergeService } from '@main/services/work-merge-service'
 import { appSettingsSchema } from '@shared/schemas/settings'
 
-export function createDomainFixture(databasePath = ':memory:') {
+const offlineTransport: PageTransport = {
+  request: async () => { throw new Error('Este teste não deveria acessar a rede.') }
+}
+
+export function createDomainFixture(databasePath = ':memory:', chapterTransport: PageTransport = offlineTransport) {
   const db = new Database(databasePath)
   db.pragma('foreign_keys = ON')
   new MigrationRunner(db, new TestLogger(), createMigrations(db)).run()
@@ -43,7 +50,8 @@ export function createDomainFixture(databasePath = ':memory:') {
     genres: new GenreRepository(db),
     tags: new TagRepository(db),
     collections: new CollectionRepository(db),
-    overrides: new MetadataOverrideRepository(db)
+    overrides: new MetadataOverrideRepository(db),
+    chapterChecks: new ChapterCheckRepository(db)
   }
 
   const sourceIdentity = new SourceIdentityService(repositories.sources, repositories.works, repositories.history)
@@ -57,7 +65,12 @@ export function createDomainFixture(databasePath = ':memory:') {
       return settingsState
     }
   }
+  const chapters = new ChapterTrackingService(
+    repositories.works, repositories.sources, repositories.chapterChecks, chapterTransport, new TestLogger(),
+    { clock, requestIntervalMs: 0 }
+  )
   const services = {
+    chapters,
     sourceIdentity,
     workContext,
     workEquivalence,
@@ -82,7 +95,7 @@ export function createDomainFixture(databasePath = ':memory:') {
       clock
     ),
     sources: new SourceService(db, repositories.sources, repositories.works, sourceIdentity, clock),
-    library: new LibraryService(repositories.works, repositories.collections, repositories.sources),
+    library: new LibraryService(repositories.works, repositories.collections, repositories.sources, chapters),
     bulk: new BulkLibraryService(db, {
       works: repositories.works,
       tags: repositories.tags,

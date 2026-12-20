@@ -7,6 +7,7 @@ export interface AppContextValue {
   updateSettings(patch: UpdateSettingsRequest): Promise<void>
   refreshData(): void
   openAddWork(): void
+  openWorkSource(workId: string): void
   openWorkFromQuickSearch(workId: string): void
 }
 

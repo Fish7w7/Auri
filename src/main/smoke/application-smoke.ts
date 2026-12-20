@@ -46,6 +46,11 @@ export function registerApplicationSmoke(mainWindow: BrowserWindow): void {
           const testTitle = 'Auri E2E Work'
           const quickActionsTitle = 'Auri Quick Actions E2E'
           const status = await window.auri.system.getStatus()
+          const firstStepsAtStart = await window.auri.settings.getFirstSteps()
+          if (firstStepsAtStart && !Object.values(firstStepsAtStart).some(Boolean)) {
+            const card = await waitFor(() => document.querySelector('.first-steps-card'), 'Primeiros Passos em perfil novo')
+            if (!card.textContent.includes('0 de 3 concluídas') || card.querySelectorAll('li').length !== 3) throw new Error('Progresso inicial de Primeiros Passos incorreto.')
+          }
           for (const cleanupTitle of [testTitle, quickActionsTitle, 'Auri Metadata Test', 'Meu título importado', 'Offline Manual E2E', 'URL Smoke Work']) for (const item of await window.auri.library.query({ search: cleanupTitle })) await window.auri.works.deletePermanently({ workId: item.id })
           for (const item of await window.auri.works.listTrash()) if (item.title === testTitle) await window.auri.works.deletePermanently({ workId: item.id })
           for (const collection of await window.auri.collections.list()) if (collection.name === 'Murim favoritos E2E') await window.auri.collections.delete({ collectionId: collection.id })
@@ -195,6 +200,25 @@ export function registerApplicationSmoke(mainWindow: BrowserWindow): void {
           modal.querySelector('input[type="checkbox"]').click()
           clickButton(modal, 'Salvar')
           await waitFor(() => document.querySelector('.source-row strong')?.textContent.includes('★'), 'preferência redefinida')
+
+          // Central de Fontes usa os dados e a edição da obra.
+          window.location.hash = '/library/sources'
+          const sourceSearch = await waitFor(() => document.querySelector('#library-sources-search'), 'pesquisa da Central')
+          setInput(sourceSearch, 'scan.e2e.example')
+          const sourceGroup = await waitFor(() => byText(document, 'scan.e2e.example'), 'grupo do domínio')
+          sourceGroup.click()
+          const sourceRow = await waitFor(() => document.querySelector('.library-source-row'), 'fonte da obra no domínio')
+          clickButton(await openMenu(sourceRow), 'Ver detalhes')
+          modal = await waitFor(latestDialog, 'detalhes da fonte na Central')
+          if (!modal.textContent.includes('https://scan.e2e.example/auri')) throw new Error('URL ausente nos detalhes da Central.')
+          clickButton(modal, 'Fechar')
+          await waitFor(() => !latestDialog(), 'fechar detalhes da fonte')
+          clickButton(await openMenu(sourceRow), 'Abrir obra')
+          await waitFor(() => document.querySelector('.work-page'), 'obra aberta pela Central')
+          clickButton(document.querySelector('.work-page__topbar'), 'Biblioteca')
+          await waitFor(() => document.querySelector('.library-source-group button[aria-expanded="true"]'), 'retorno ao domínio selecionado')
+          clickButton(await openMenu(document.querySelector('.library-source-row')), 'Abrir obra')
+          await waitFor(() => document.querySelector('.work-page'), 'retorno à obra')
   
           // D — edição de progresso, histórico e undo.
           clickButton(document.querySelector('.progress-controls'), 'Editar')
@@ -425,6 +449,12 @@ export function registerApplicationSmoke(mainWindow: BrowserWindow): void {
           window.dispatchEvent(new Event('auri:data-changed'))
           window.location.hash = '/'
           await waitFor(() => document.querySelector('.home-section'), 'Home para ocultação')
+          if (firstStepsAtStart && !firstStepsAtStart.dismissed) {
+            const progress = await window.auri.settings.getFirstSteps()
+            if (!progress?.workAdded || !progress.sourceAdded || !progress.backupCreated || document.querySelector('.first-steps-card')) {
+              throw new Error('Primeiros Passos não reconheceu operações reais ou continuou na Home.')
+            }
+          }
           const findHomeCard = (title) => Array.from(document.querySelectorAll('.home-work-card')).find((card) => card.querySelector('h3')?.textContent === title)
           const hideCard = async (target, testKeyboard = false) => {
             const card = await waitFor(() => findHomeCard(target.title), 'card da Home ' + target.title)

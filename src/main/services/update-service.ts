@@ -132,7 +132,7 @@ export class UpdateService {
     if (this.dirtyScopes.size) throw new DomainError('UPDATE_INSTALL_BLOCKED', 'Salve ou descarte as alterações não salvas antes de atualizar.')
     this.logger.info('updater', 'Reiniciando para instalar atualização.', { event: 'updater.install_started', version: this.state.availableVersion })
     this.installing = true
-    try { this.updater.quitAndInstall(false, true) }
+    try { this.updater.quitAndInstall(true, true) }
     catch (error) {
       this.installing = false
       this.logger.error('updater', 'Não foi possível iniciar a instalação.', { event: 'updater.install_failed', errorCode: error instanceof Error ? error.name : 'UNKNOWN' })

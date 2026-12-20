@@ -9,6 +9,7 @@ import { ExternalRefRepository } from '../database/repositories/external-ref-rep
 import { GenreRepository } from '../database/repositories/genre-repository'
 import { HistoryRepository } from '../database/repositories/history-repository'
 import { MetadataOverrideRepository } from '../database/repositories/metadata-override-repository'
+import { ChapterCheckRepository } from '../database/repositories/chapter-check-repository'
 import { SourceRepository } from '../database/repositories/source-repository'
 import { assertDatabaseSchemaSupported, openDatabase, type DatabaseConnection } from '../database/connection/database-connection'
 import { createMigrations, SUPPORTED_SCHEMA_VERSION } from '../database/migrations'
@@ -42,6 +43,10 @@ import { CriticalOperationCoordinator } from '../services/critical-operation-coo
 import { runMigrationsSafely } from '../database/migrations/safe-migration-runner'
 import { ElectronPageTransport } from '../services/url-metadata/electron-page-transport'
 import { SafePageFetcher } from '../services/url-metadata/safe-page-fetcher'
+import type { PageTransport } from '../services/url-metadata/types'
+import { ChapterTrackingService } from '../services/chapter-tracking/chapter-tracking-service'
+import { SeriesPageService } from '../services/series-page/series-page-service'
+import { SeriesPageRepository } from '../database/repositories/series-page-repository'
 import { UrlMetadataService } from '../services/url-metadata/url-metadata-service'
 import { BulkLibraryService } from '../services/bulk-library-service'
 import { CURRENT_LOG_FILE_NAME } from './app-identity'
@@ -53,6 +58,7 @@ import { WorkContextService } from '../services/work-context-service'
 import { WorkEquivalenceService } from '../services/work-equivalence-service'
 import { WorkMergeService } from '../services/work-merge-service'
 import { assertE2EUserData } from './e2e-user-data'
+import { FirstStepsService, initializeFirstSteps } from '../services/first-steps-service'
 
 export interface AppContext {
   readonly database: DatabaseConnection
@@ -65,7 +71,10 @@ export interface AppContext {
     progress: ProgressService
     sources: SourceService
     library: LibraryService
+    chapters: ChapterTrackingService
+    seriesPages: SeriesPageService
     settings: SettingsService
+    firstSteps: FirstStepsService
     details: WorkDetailsService
     assets: AssetService
     covers: CoverService
@@ -86,6 +95,7 @@ export interface CreateAppContextOptions {
   metadataProviders?: MetadataProvider[]
   coverClient?: CoverDownloadClient
   pageFetcher?: SafePageFetcher
+  chapterTransport?: PageTransport
   updater?: UpdaterAdapter
   updaterEnvironment?: { isPackaged: boolean; isConfigured: boolean }
 }
@@ -95,11 +105,14 @@ export async function createAppContext(app: App, options: CreateAppContextOption
   if (e2eUserDataPath) console.info(`[auri:e2e] userData confirmado antes dos serviços: ${e2eUserDataPath}`)
   const paths = resolveDataPaths(app.getPath('userData'))
   const logger = new JsonLogger(join(paths.logs, CURRENT_LOG_FILE_NAME), !app.isPackaged)
+  const settings = new SettingsService(paths.settings, logger)
+  try { initializeFirstSteps(paths, settings) }
+  catch { logger.warn('app', 'Não foi possível inicializar Primeiros Passos.', { event: 'first_steps.init_failed' }) }
   assertDatabaseSchemaSupported(paths.database, SUPPORTED_SCHEMA_VERSION)
   const database = openDatabase(paths.database, logger)
 
   try {
-    const settings = new SettingsService(paths.settings, logger)
+    const firstSteps = new FirstStepsService(database.db, settings, logger)
     const criticalOperations = new CriticalOperationCoordinator()
     const migrations = createMigrations(database.db)
     const supportedSchemaVersion = migrations.at(-1)?.version ?? 0
@@ -162,8 +175,9 @@ export async function createAppContext(app: App, options: CreateAppContextOption
       works: worksRepository, aliases: aliasesRepository, creators: creatorsRepository,
       genres: genresRepository, externalRefs: externalRefsRepository, overrides: overridesRepository
     }, details, covers)
+    const pageFetcher = options.pageFetcher ?? new SafePageFetcher(new ElectronPageTransport())
     const urlMetadata = new UrlMetadataService(
-      options.pageFetcher ?? new SafePageFetcher(new ElectronPageTransport()),
+      pageFetcher,
       worksRepository,
       sourcesRepository,
       logger
@@ -176,7 +190,18 @@ export async function createAppContext(app: App, options: CreateAppContextOption
       sources: sourcesRepository,
       overrides: overridesRepository
     }, sourceIdentity, settings, backups)
-    const library = new LibraryService(worksRepository, collectionsRepository, sourcesRepository)
+    const chapters = new ChapterTrackingService(
+      worksRepository,
+      sourcesRepository,
+      new ChapterCheckRepository(database.db),
+      options.chapterTransport ?? new ElectronPageTransport(),
+      logger
+    )
+    const library = new LibraryService(worksRepository, collectionsRepository, sourcesRepository, chapters)
+    const seriesPages = new SeriesPageService(sourcesRepository, new SeriesPageRepository(database.db), pageFetcher, logger)
+    sources.onSourcesChanged(() => seriesPages.schedule())
+    // Cadastros antigos: uma passada por abertura, sem bloquear a inicialização.
+    seriesPages.schedule()
     const transfer = new TransferService(database.db, {
       works: worksRepository, aliases: aliasesRepository, creators: creatorsRepository,
       genres: genresRepository, tags: tagsRepository, collections: collectionsRepository,
@@ -187,9 +212,11 @@ export async function createAppContext(app: App, options: CreateAppContextOption
     return {
       database,
       logger,
-      services: { browserExtension: createBrowserExtensionService(app), system, updates, works, progress, sources, library, settings, details, bulk, resolution, workContext, workMerge, assets, covers, metadata, urlMetadata, externalNavigation, backups, transfer },
+      services: { browserExtension: createBrowserExtensionService(app), system, updates, works, progress, sources, library, chapters, seriesPages, settings, firstSteps, details, bulk, resolution, workContext, workMerge, assets, covers, metadata, urlMetadata, externalNavigation, backups, transfer },
       dispose() {
         updates.dispose()
+        chapters.dispose()
+        seriesPages.dispose()
         database.close()
       }
     }

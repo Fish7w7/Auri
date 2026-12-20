@@ -57,7 +57,7 @@ describe('manifesto de compatibilidade', () => {
 
 describe('CompatibilityRecoveryService', () => {
   it('identifica atualização compatível e usa download/quitAndInstall normais', async () => {
-    const { recovery, adapter } = createRecovery(5, { version: '2.0.0', minSchema: 1, maxSchema: 5 })
+    const { recovery, adapter } = createRecovery(SUPPORTED_SCHEMA_VERSION + 1, { version: '2.0.0', minSchema: 1, maxSchema: SUPPORTED_SCHEMA_VERSION + 1 })
     await expect(recovery.check()).resolves.toMatchObject({ status: 'compatible_update_available', availableVersion: '2.0.0' })
     await expect(recovery.download()).resolves.toMatchObject({ status: 'ready' })
     recovery.install()
@@ -66,7 +66,7 @@ describe('CompatibilityRecoveryService', () => {
   })
 
   it('não anuncia como solução uma atualização que ainda não suporta o schema', async () => {
-    const { recovery, adapter } = createRecovery(5, { version: '2.0.0', minSchema: 1, maxSchema: 3 })
+    const { recovery, adapter } = createRecovery(SUPPORTED_SCHEMA_VERSION + 1, { version: '2.0.0', minSchema: 1, maxSchema: 3 })
     await expect(recovery.check()).resolves.toMatchObject({ status: 'incompatible_update_available' })
     await expect(recovery.download()).rejects.toMatchObject({ code: 'UPDATE_DOWNLOAD_FAILED' })
     expect(adapter.downloadUpdate).not.toHaveBeenCalled()
@@ -74,28 +74,28 @@ describe('CompatibilityRecoveryService', () => {
 
   it.each([
     [null, 'missing'],
-    [{ version: 'inválida', minSchema: 1, maxSchema: 5 }, 'invalid'],
-    [{ version: '2.1.0', minSchema: 1, maxSchema: 5 }, 'version_mismatch']
+    [{ version: 'inválida', minSchema: 1, maxSchema: SUPPORTED_SCHEMA_VERSION + 1 }, 'invalid'],
+    [{ version: '2.1.0', minSchema: 1, maxSchema: SUPPORTED_SCHEMA_VERSION + 1 }, 'version_mismatch']
   ])('não promete compatibilidade com manifesto ausente, inválido ou divergente', async (manifest, issue) => {
-    const { recovery } = createRecovery(5, manifest)
+    const { recovery } = createRecovery(SUPPORTED_SCHEMA_VERSION + 1, manifest)
     await expect(recovery.check()).resolves.toMatchObject({ status: 'unconfirmed_update_available', manifestIssue: issue })
   })
 
   it('diferencia offline de erro de verificação e permite tentar novamente', async () => {
     const offlineOptions = { online: false }
-    const offline = createRecovery(5, null, offlineOptions)
+    const offline = createRecovery(SUPPORTED_SCHEMA_VERSION + 1, null, offlineOptions)
     await expect(offline.recovery.check()).resolves.toMatchObject({ status: 'offline' })
     expect(offline.adapter.checkForUpdates).not.toHaveBeenCalled()
     offlineOptions.online = true
     await expect(offline.recovery.check()).resolves.toMatchObject({ status: 'unconfirmed_update_available' })
 
-    const failed = createRecovery(5, null, { checkError: true })
+    const failed = createRecovery(SUPPORTED_SCHEMA_VERSION + 1, null, { checkError: true })
     await expect(failed.recovery.check()).resolves.toMatchObject({ status: 'error' })
   })
 
   it('começa no estado verificando sem consultar ou alterar qualquer biblioteca', () => {
-    const { recovery, adapter } = createRecovery(5, null)
-    expect(recovery.getState()).toMatchObject({ status: 'checking', databaseSchema: 5, supportedSchema: 3 })
+    const { recovery, adapter } = createRecovery(SUPPORTED_SCHEMA_VERSION + 1, null)
+    expect(recovery.getState()).toMatchObject({ status: 'checking', databaseSchema: SUPPORTED_SCHEMA_VERSION + 1, supportedSchema: SUPPORTED_SCHEMA_VERSION })
     expect(adapter.checkForUpdates).not.toHaveBeenCalled()
   })
 })

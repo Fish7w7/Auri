@@ -22,7 +22,8 @@ export async function startDesktopBridge(options: DesktopBridgeOptions): Promise
     works: options.context.services.works,
     sources: options.context.services.sources,
     progress: options.context.services.progress,
-    desktop: options.desktop
+    desktop: options.desktop,
+    onSourceAdded: () => options.context.services.firstSteps.recordLibraryChange()
   }, () => dispatcher.capabilities)
   dispatcher = new ProtocolDispatcher(handlers, options.context.logger, DESKTOP_PROTOCOL_FEATURES)
   const identity = loadOrCreateBridgeIdentity(options.userDataPath, options.isPackaged)

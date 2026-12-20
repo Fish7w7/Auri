@@ -1,6 +1,6 @@
 # Documentação do Auri
 
-Este índice reúne os guias mantidos no repositório. A versão do Desktop é **1.15.1**, com **Auri Extension Embedded 0.3.2**, schema **3** e compatibilidade com schemas **1–3**.
+Este índice reúne os guias mantidos no repositório. A versão do Desktop é **1.16.0**, com **Auri Extension Embedded 0.3.2**, schema **5** e compatibilidade com schemas **1–5**.
 
 As fontes dessas informações são o [package.json](../package.json), a [configuração Embedded](../build/browser-extension.config.json) e a [compatibilidade de schema](../schema-compatibility.json).
 
@@ -19,10 +19,12 @@ As fontes dessas informações são o [package.json](../package.json), a [config
 
 - [Updater em desenvolvimento](development/updater.md): simulação local dos estados de atualização.
 - [Extensão do navegador](development/browser-extension.md): pacote oficial, instâncias existentes, navegação manual, IPC e separação PROD/DEV.
+- [Verificação de capítulos](development/chapter-checks.md): fontes compatíveis, regra única de contagem, filtro da Biblioteca, lote, persistência e retorno à Home e à Biblioteca.
 - [Build e publicação](development/release.md): preparação, empacotamento local, auditoria, limpeza de outputs e publicação.
 
 ## Releases
 
+- [Auri 1.16.0](releases/1.16.0.md) traz a verificação de capítulos no ToonLivre, o filtro 5+ e o novo destino de Continuar lendo.
 - [Auri 1.15.1](releases/1.15.1.md) reúne a abertura cinematográfica, Ações Rápidas, Continuar Lendo 2.0 e Estatísticas.
 - [Auri 1.15.0](releases/1.15.0.md) foi substituída pela 1.15.1.
 - [Auri 1.14.0](releases/1.14.0.md): integração com navegador 2.0, contexto de leitura, reconhecimento entre fontes e mesclagem de obras.

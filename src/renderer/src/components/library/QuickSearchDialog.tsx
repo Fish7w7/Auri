@@ -12,6 +12,7 @@ import { Dialog } from '../ui/Dialog'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { WorkCover } from '../work/WorkCover'
+import { ChapterCount } from '../chapters/ChapterCount'
 
 export type QuickSearchPhase = 'idle' | 'loading' | 'empty' | 'results' | 'error'
 export function getQuickSearchPhase(query: string, loading: boolean, resultCount: number, failed: boolean): QuickSearchPhase {
@@ -263,7 +264,7 @@ export function QuickSearchDialog({ open, onClose, currentWorkId, onWorkCommand 
   const workGroup = visibleWorks.length > 0 && <section className="quick-search__group" role="group" aria-labelledby="quick-search-works"><h3 id="quick-search-works">{trimmedQuery ? 'Obras' : 'Obras recentes'}</h3>{visibleWorks.map((work, index) => {
     const item = workItems[index]
     const selected = item.id === normalizedSelectedId
-    return <button id={`quick-result-work-${work.id}`} tabIndex={-1} role="option" aria-selected={selected} className={selected ? 'is-active' : ''} key={work.id} onPointerMove={() => selectWithPointer(item.id)} onClick={() => run(item)}><WorkCover work={work} compact /><span><strong>{work.title}</strong><small>{STATUS_LABELS[work.userStatus]} · {formatChapter(work.lastReadChapter?.label)}</small></span>{work.hiddenFromHome && <em>Oculta da Home</em>}</button>
+    return <button id={`quick-result-work-${work.id}`} tabIndex={-1} role="option" aria-selected={selected} className={selected ? 'is-active' : ''} key={work.id} onPointerMove={() => selectWithPointer(item.id)} onClick={() => run(item)}><WorkCover work={work} compact /><span><strong>{work.title}</strong><small>{STATUS_LABELS[work.userStatus]} · {formatChapter(work.lastReadChapter?.label)}<ChapterCount workId={work.id} compact /></small></span>{work.hiddenFromHome && <em>Oculta da Home</em>}</button>
   })}</section>
   const actionGroups = (trimmedQuery ? [{ label: 'Ações', items: actionItems }] : [
     { label: 'Ações recentes', items: actionItems.slice(0, recentItemCount) },

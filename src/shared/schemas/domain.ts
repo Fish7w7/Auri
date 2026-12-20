@@ -226,7 +226,8 @@ export const librarySortSchema = z.enum([
   'updated_desc',
   'chapter_desc',
   'rating_desc',
-  'user_status'
+  'user_status',
+  'pending_desc'
 ])
 
 export const libraryQuerySchema = z.object({
@@ -238,6 +239,8 @@ export const libraryQuerySchema = z.object({
   hiddenFromHome: z.boolean().optional(),
   hasProgress: z.boolean().optional(),
   collectionIds: z.array(z.string().uuid()).optional(),
+  /** Mínimo de capítulos pra ler confirmados pela última verificação. */
+  pendingChapters: z.union([z.literal(1), z.literal(5)]).optional(),
   sort: librarySortSchema.optional(),
   limit: z.number().int().min(1).max(100).optional()
 })
@@ -247,6 +250,9 @@ export const searchLibrarySchema = libraryQuerySchema.omit({ search: true }).ext
   query: z.string(),
   recentWorkIds: z.array(z.string().min(1).max(128)).max(20).default([])
 })
+
+export const chapterCheckRequestSchema = z.object({ workId: z.string().uuid().optional() }).strict()
+export const seriesPagesRequestSchema = z.object({ workId: z.string().uuid(), resolve: z.boolean().optional() }).strict()
 
 export const homeRequestSchema = z.object({
   recentWorkIds: z.array(z.string().min(1).max(128)).max(20).default([]),

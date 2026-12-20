@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import type { AppSettings, UpdateSettingsRequest } from '@shared/contracts'
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import type { AppSettings, FirstStepsProgress, UpdateSettingsRequest } from '@shared/contracts'
 import { DomainError } from '@shared/errors/domain-error'
 import { appSettingsSchema, updateSettingsSchema } from '@shared/schemas/settings'
 import type { Logger } from '../logging/logger'
@@ -40,10 +40,20 @@ export class SettingsService {
 
   updateSettings(input: unknown): AppSettings {
     const patch = parseDomainInput(updateSettingsSchema, input) as UpdateSettingsRequest
-    const next = appSettingsSchema.parse({ ...this.getSettings(), ...patch })
+    return this.save(appSettingsSchema.parse({ ...this.getSettings(), ...patch }))
+  }
+
+  saveFirstSteps(firstSteps: FirstStepsProgress): void {
+    this.save({ ...this.getSettings(), firstSteps })
+  }
+
+  private save(next: AppSettings): AppSettings {
+    const temporaryPath = `${this.settingsPath}.next`
     try {
-      writeFileSync(this.settingsPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+      writeFileSync(temporaryPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+      renameSync(temporaryPath, this.settingsPath)
     } catch (error) {
+      try { rmSync(temporaryPath, { force: true }) } catch { /* preserva o erro original */ }
       this.logger.error('app', 'Não foi possível salvar configurações.', {
         event: 'settings.write_failed',
         errorCode: error instanceof Error ? error.name : 'UNKNOWN'

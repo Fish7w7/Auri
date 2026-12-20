@@ -22,23 +22,23 @@ function databasePath(): string {
 }
 
 describe('compatibilidade do bootstrap de banco', () => {
-  it('migra schema menor e aceita schema 3 no runtime 1.9.0', () => {
+  it('migra schema menor e aceita o schema atual', () => {
     const path = databasePath()
     const db = new Database(path)
     const migrations = createMigrations(db)
     expect(migrations.at(-1)?.version).toBe(SUPPORTED_SCHEMA_VERSION)
     expect(new MigrationRunner(db, new TestLogger(), migrations.slice(0, 2)).run()).toBe(2)
     expect(inspectDatabaseSchemaCompatibility(path, SUPPORTED_SCHEMA_VERSION)).toMatchObject({ databaseSchema: 2, compatibility: 'older' })
-    expect(new MigrationRunner(db, new TestLogger(), migrations).run()).toBe(3)
+    expect(new MigrationRunner(db, new TestLogger(), migrations).run()).toBe(5)
     db.close()
 
     expect(() => assertDatabaseSchemaSupported(path, SUPPORTED_SCHEMA_VERSION)).not.toThrow()
-    expect(inspectDatabaseSchemaCompatibility(path, SUPPORTED_SCHEMA_VERSION)).toEqual({ databaseSchema: 3, supportedSchema: 3, compatibility: 'current' })
+    expect(inspectDatabaseSchemaCompatibility(path, SUPPORTED_SCHEMA_VERSION)).toEqual({ databaseSchema: 5, supportedSchema: 5, compatibility: 'current' })
     const connection = openDatabase(path, new TestLogger())
     connection.close()
   })
 
-  it.each([4, 999])('bloqueia schema %s por leitura mínima e preserva o arquivo', (futureSchema) => {
+  it.each([6, 999])('bloqueia schema %s por leitura mínima e preserva o arquivo', (futureSchema) => {
     const path = databasePath()
     const db = new Database(path)
     db.exec(`
@@ -52,7 +52,7 @@ describe('compatibilidade do bootstrap de banco', () => {
     expect(inspectDatabaseSchemaCompatibility(path, SUPPORTED_SCHEMA_VERSION)).toMatchObject({ databaseSchema: futureSchema, compatibility: 'newer' })
     expect(() => assertDatabaseSchemaSupported(path, SUPPORTED_SCHEMA_VERSION)).toThrowError(expect.objectContaining({
       code: 'DATABASE_SCHEMA_TOO_NEW',
-      details: expect.objectContaining({ databaseSchema: futureSchema, supportedSchema: 3 })
+      details: expect.objectContaining({ databaseSchema: futureSchema, supportedSchema: 5 })
     }))
     const unchanged = new Database(path, { readonly: true, fileMustExist: true })
     expect(unchanged.prepare('SELECT value FROM preserved').pluck().get()).toBe('intacto')

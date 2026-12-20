@@ -26,6 +26,7 @@ describe('modais, Configurações e title bar do Auri', () => {
       'Extensão do navegador',
       'Atalhos',
       'Manutenção',
+      'Primeiros Passos',
       'Sobre'
     ])
     expect(labels.includes('Avançado')).toBe(false)
@@ -36,6 +37,7 @@ describe('modais, Configurações e title bar do Auri', () => {
     expect(adjacentSettingsSection('appearance', 'ArrowDown')).toBe('library')
     expect(adjacentSettingsSection('about', 'ArrowDown')).toBe('appearance')
     expect(adjacentSettingsSection('maintenance', 'Home')).toBe('appearance')
+    expect(adjacentSettingsSection('maintenance', 'ArrowDown')).toBe('first-steps')
     expect(adjacentSettingsSection('library', 'End')).toBe('about')
   })
   it('expõe os estados visuais e resumos da nova experiência', () => {

@@ -15,6 +15,7 @@ import { Switch } from '../components/ui/Switch'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { useToast } from '../components/ui/Toast'
 import { applyLibraryImport } from '../lib/apply-library-import'
+import { FirstStepsSettings } from '../components/home/FirstSteps'
 
 export const SETTINGS_SECTIONS = [
   { id: 'appearance', label: 'Aparência', icon: 'grid' },
@@ -24,6 +25,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'browser-extension', label: 'Extensão do navegador', icon: 'link' },
   { id: 'shortcuts', label: 'Atalhos', icon: 'panel-left' },
   { id: 'maintenance', label: 'Manutenção', icon: 'settings' },
+  { id: 'first-steps', label: 'Primeiros Passos', icon: 'check' },
   { id: 'about', label: 'Sobre', icon: 'alert' }
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: IconName }>
 
@@ -156,6 +158,7 @@ export function SettingsPage({ initialSection }: { initialSection?: SettingsSect
     setBusy(true)
     try {
       await window.auri.backup.create()
+      refreshData()
       setBackup(await window.auri.backup.state())
       updateToast(toastId, { kind: 'success', message: 'Backup criado' })
     } catch (error) {
@@ -309,6 +312,7 @@ export function SettingsPage({ initialSection }: { initialSection?: SettingsSect
 
         {section === 'updates' && <UpdatesSettings />}
         {section === 'browser-extension' && <BrowserExtensionSettings />}
+        {section === 'first-steps' && <section className="settings-group"><header><h2>Primeiros Passos</h2></header><FirstStepsSettings /></section>}
 
         {section === 'shortcuts' && <>
           <SettingsHeading title="Atalhos" description="Consulte os comandos de teclado disponíveis no Auri." />

@@ -1,4 +1,7 @@
 import type { HomeReadingDetails, Work } from '@shared/contracts'
+import type { ChapterTracking } from '@shared/chapter-tracking'
+import { useWorkChapterTracking } from '../../app/chapter-tracking'
+import { ChapterCount } from '../chapters/ChapterCount'
 import { formatChapter, formatRelativeDate } from '../../lib/format'
 import { Button } from '../ui/Button'
 import { KeyboardMenu } from '../ui/KeyboardMenu'
@@ -12,20 +15,23 @@ interface Props {
   resumeBusy?: boolean
   onOpen(work: Work): void
   onContinue(work: Work): void
+  onReadNext(tracking: ChapterTracking, url: string): void
   onIncrement(work: Work): void
   onHide(work: Work): void
   onChooseSource(work: Work): void
 }
 
-export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOpen, onContinue, onIncrement, onHide, onChooseSource }: Props) {
+export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOpen, onContinue, onReadNext, onIncrement, onHide, onChooseSource }: Props) {
   const numericProgress = work.lastReadChapter?.number != null
-  return <article className="work-card home-work-card">
+  const tracking = useWorkChapterTracking(work.id)
+  const next = tracking?.pending?.kind === 'pending' ? tracking.pending.next : null
+  return <article className="work-card home-work-card" data-work-id={work.id}>
     <button className="work-card__open" onClick={() => onOpen(work)} aria-label={`Abrir ${work.title}`}>
       <WorkCover work={work} />
     </button>
     <div className="work-card__body">
       <div className="work-card__heading"><h3 title={work.title}>{work.title}</h3></div>
-      <p className="work-card__progress">{formatChapter(work.lastReadChapter?.label)}</p>
+      <p className="work-card__progress">{formatChapter(work.lastReadChapter?.label)}<ChapterCount workId={work.id} compact /></p>
       <div className="work-card__meta"><WorkStatusBadge status={work.userStatus} /><span>{reading && work.lastReadAt ? 'Atualizado · ' : ''}{formatRelativeDate(work.lastReadAt)}</span></div>
       {reading && <div className="home-work-card__reading">
         {reading.lastSource && <span title={reading.lastSource}>Última fonte · {reading.lastSource}</span>}
@@ -35,9 +41,11 @@ export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOp
       {showLastReadNote && work.lastReadNote && <p className="home-work-card__note" title={work.lastReadNote}>“{work.lastReadNote}”</p>}
     </div>
     <div className="home-work-card__actions">
-      {reading?.sourceCount === 0 ? <Button onClick={() => onOpen(work)}>Ver detalhes</Button> : <Button variant="primary" disabled={resumeBusy} onClick={() => onContinue(work)}>Continuar</Button>}
+      {next ? <Button variant="primary" disabled={resumeBusy} title={`Abrir o capítulo ${next.label} em ${tracking!.sourceName}`} onClick={() => onReadNext(tracking!, next.url)}>Ler do {next.label}</Button>
+        : reading?.sourceCount === 0 ? <Button onClick={() => onOpen(work)}>Ver detalhes</Button> : <Button variant="primary" disabled={resumeBusy} title="Abrir a página da obra na fonte" onClick={() => onContinue(work)}>Continuar</Button>}
       {numericProgress && <Button onClick={() => onIncrement(work)}>+1</Button>}
       <KeyboardMenu className="work-overflow home-work-menu" label={`Mais ações de ${work.title}`} triggerSize="compact">
+        {next && <button disabled={resumeBusy} onClick={() => onContinue(work)}>Abrir página da obra</button>}
         {reading && reading.sourceCount > 1 && <button disabled={resumeBusy} onClick={() => onChooseSource(work)}>Escolher outra fonte</button>}
         <button onClick={() => onHide(work)}>Ocultar da Home</button>
       </KeyboardMenu>

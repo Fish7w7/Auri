@@ -187,8 +187,8 @@ describe('dados e identidade independentes', () => {
     const paths = resolveDataPaths(assertE2EUserData(f.app as never, f.profile)!)
     const db = new Database(paths.database)
     try {
-      expect(new MigrationRunner(db, new TestLogger(), createMigrations(db)).run()).toBe(3)
-      expect(db.prepare('SELECT MAX(version) AS version FROM schema_migrations').get()).toEqual({ version: 3 })
+      expect(new MigrationRunner(db, new TestLogger(), createMigrations(db)).run()).toBe(5)
+      expect(db.prepare('SELECT MAX(version) AS version FROM schema_migrations').get()).toEqual({ version: 5 })
       new SettingsService(paths.settings, new TestLogger()).updateSettings({ closeToTray: false })
       for (const value of Object.values(paths)) expect(value === f.profile || value.startsWith(f.profile + sep)).toBe(true)
       for (const directory of [paths.assets, paths.coverCache, paths.backups, paths.logs]) expect(existsSync(directory)).toBe(true)

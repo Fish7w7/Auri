@@ -63,11 +63,13 @@ export const IPC_CHANNELS = {
     create: 'auri:sources:create',
     update: 'auri:sources:update',
     list: 'auri:sources:list',
+    listLibrary: 'auri:sources:list-library',
     setPreferred: 'auri:sources:set-preferred',
     archive: 'auri:sources:archive',
     markUnavailable: 'auri:sources:mark-unavailable',
     reactivate: 'auri:sources:reactivate',
     markUsed: 'auri:sources:mark-used',
+    seriesPages: 'auri:sources:series-pages',
     deletePermanently: 'auri:sources:delete-permanently'
   },
   aliases: {
@@ -110,7 +112,14 @@ export const IPC_CHANNELS = {
     home: 'auri:library:home',
     statistics: 'auri:library:statistics'
   },
+  chapters: {
+    overview: 'auri:chapters:overview',
+    check: 'auri:chapters:check',
+    checkState: 'auri:chapters:check-state'
+  },
   settings: {
+    getFirstSteps: 'auri:settings:first-steps',
+    dismissFirstSteps: 'auri:settings:dismiss-first-steps',
     get: 'auri:settings:get',
     update: 'auri:settings:update'
   },

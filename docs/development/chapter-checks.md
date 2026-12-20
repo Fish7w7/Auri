@@ -1,0 +1,79 @@
+# Verificação de capítulos
+
+O Auri informa quantos capítulos cada obra tem para ler. **Verificar capítulos**, na Home e na Biblioteca, consulta as fontes compatíveis; **Verificar esta obra**, nos detalhes, consulta uma só. Depois disso, contagens, totais, filtros, ordenação e **Ler do N** usam somente o resultado salvo: navegar, trocar a visualização ou filtrar não envia consultas.
+
+## Fontes
+
+Cada site tem um adaptador em [`chapter-tracking`](../../src/main/services/chapter-tracking). O adaptador reconhece o endereço da obra ou de um capítulo e, quando o site permite, lista os capítulos publicados.
+
+| Fonte | Situação | Evidência de 20/12/2026 |
+| --- | --- | --- |
+| ToonLivre | Verificação pelo processo principal, com o navegador fechado | `GET /api/manga-by-slug/{slug}`, a resposta pública que monta a página da obra, devolve todos os capítulos e `totalChapters` |
+| LycanToons | Endereço reconhecido; nenhuma consulta é enviada | Páginas respondem 403 com desafio do Cloudflare. `robots.txt` e `llms.txt` declaram que aplicativos e extensões de terceiros não são autorizados |
+
+Algumas obras do ToonLivre só mostram a lista para contas cadastradas: a API responde 403 com `requiresAuth: true`. Só esse tipo de evidência (ou HTTP 401) vira **a fonte só mostra a lista desta obra para contas cadastradas**; um 403 sem ela é tratado como bloqueio.
+
+O `robots.txt` do ToonLivre pede que robôs de indexação não percorram `/api/`. O Auri consulta esse caminho somente quando a pessoa clica em **Verificar capítulos**, com uma consulta por obra, e não agenda verificações. Reavalie essa decisão se o site mudar a orientação.
+
+O adaptador do ToonLivre aceita a lista apenas quando a quantidade recebida é igual a `totalChapters`. Se não for, ele percorre `/api/mangas/{id}/chapters-paginated` e confere `totalItems`. Listas vazias, incompletas, redirecionamentos, HTML e JSON de outro formato são falhas, nunca leitura em dia.
+
+Para incluir um site, crie um `ChapterSite`, registre-o no `ChapterTrackingService` e cubra respostas completas, parciais e inválidas em [`chapter-sites.test.ts`](../../tests/main/chapter-sites.test.ts). Confirme antes a política do site e o acesso real com o navegador fechado.
+
+## Destino de “Continuar lendo”
+
+“Continuar lendo”, “Continuar”, “Abrir obra” e a retomada pela busca rápida abrem a **página da obra** na fonte escolhida, onde fica a lista de capítulos. Só **Ler do N** abre um capítulo, e apenas um capítulo confirmado pela última verificação. O capítulo mais recente enviado pela extensão continua registrado em `last_read_url`, mas não decide o destino.
+
+`SeriesPageService` é a regra única, usada pela Home, Biblioteca, detalhes, menus, busca rápida e pela visão Fontes:
+
+1. Parte do endereço cadastrado (`series_url`, ou `last_read_url` quando não há outro). Esse endereço nunca é alterado.
+2. Se o reconhecimento do site (`ChapterSite.seriesUrl`) diz que ele já é a página da obra, usa-o direto.
+3. Se é um capítulo, lê a página do capítulo uma vez e confere o JSON-LD `isPartOf`. No ToonLivre ele precisa apontar para o mesmo slug. Sites que não autorizam outros aplicativos (LycanToons) usam só o formato do endereço, sem consulta.
+4. Evidência que aponta para outra obra ou outro site torna o destino **não identificado**. Nesse caso o Auri não abre o capítulo antigo nem a página inicial: os detalhes mostram **Corrigir endereço** para aquela fonte.
+
+O resultado fica em `source_series_pages` (migração 5), uma linha por fonte, junto com o endereço que o originou. A atualização roda ao abrir o app e depois de cadastros, edições e importações. Ela é idempotente: fonte já resolvida para o mesmo endereço não é consultada de novo, e uma falha de rede só é tentada de novo na próxima abertura. Enquanto um capítulo do ToonLivre não foi conferido, o destino usa o formato do site; quem clica em “Continuar lendo” antes disso dispara a conferência daquela fonte na hora.
+
+Abrir a página da obra e verificar capítulos são independentes: uma fonte pode abrir normalmente mesmo quando a verificação automática está indisponível.
+
+## Qual fonte é usada
+
+- A fonte preferida ativa sempre decide. Se ela não puder ser verificada, o cartão informa o motivo e indica uma alternativa compatível, sem trocar de site.
+- Sem fonte preferida, vale a fonte compatível usada por último.
+- Resultados são salvos por fonte e nunca somados.
+
+## Uma regra para todas as telas
+
+`ChapterTrackingService.overview()` é a única fonte das contagens exibidas. Ela considera as obras fora da Lixeira com status Lendo, Esperando, Pausado ou Quero ler, inclusive as ocultas da Home, e devolve:
+
+- `tracking`: a situação de cada obra, usada por cartões da Home, grade e lista da Biblioteca, Favoritos, Coleções, status, detalhes e busca rápida;
+- `accumulated`: quantas obras distintas têm cinco ou mais capítulos confirmados, o número de **Ver N obras com 5+ capítulos**;
+- `failures` e `notPermitted`: obras cuja última tentativa falhou e obras em fontes que não autorizam consultas.
+
+A Biblioteca filtra com a mesma regra (`selectWorks`), por isso o total da Home e o resultado de `/library/chapters/5` são sempre iguais. O filtro **Capítulos pra ler** (Qualquer quantidade, 1 ou mais, 5 ou mais) combina com pesquisa, status, favoritos e coleções. A ordenação **Mais capítulos pra ler** põe contagens desconhecidas no fim e mantém a ordem padrão nos empates.
+
+No renderer, `ChapterTrackingProvider` carrega a visão geral uma vez, recarrega quando um dado muda (inclusive progresso vindo da extensão) e acompanha a verificação em andamento em qualquer tela.
+
+## Contagem
+
+`countPendingChapters` conta as entradas distintas da lista com número maior que o progresso salvo. Duplicatas e zeros à esquerda são unificados, e decimais contam como capítulos. Entradas sem número não entram na contagem; quando existem, o cartão informa **Pelo menos N**. Sem progresso, o cartão mostra apenas o total disponível.
+
+O destaque começa em cinco (`ACCUMULATED_CHAPTERS`). Registrar progresso no Desktop ou pela extensão recalcula a contagem a partir da lista salva, sem rede: uma obra que cai de 5 para 4 sai do filtro 5+ e do total.
+
+Os estados nunca se confundem: **em dia** só aparece com lista confirmada; **não verificado** quando nunca houve resultado; **falhou** quando a última tentativa falhou sem resultado anterior; e o marcador **!** quando a contagem exibida é de uma verificação anterior à falha. Fontes incompatíveis não mostram contagem.
+
+## Lote
+
+- Participam as mesmas obras da visão geral, com fonte compatível.
+- Só existe um lote por vez. Um novo clique acompanha o lote em andamento.
+- Cada site recebe no máximo duas consultas simultâneas, com intervalo de 300 ms entre os inícios e limite de 15 segundos por resposta.
+- Falta de conexão, bloqueio e limite de consultas interrompem o site. Três falhas seguidas por demora ou erro do site também.
+- As consultas não enviam cookies nem usam sessão do navegador.
+
+## Persistência
+
+A migração 4 cria `source_chapter_checks`, com uma linha por fonte: endereço consultado, última lista confirmada e sua data, última tentativa e falha. Uma falha preserva a lista e a data anteriores. Se o endereço da fonte muda, o resultado deixa de ser exibido. A tabela faz parte do backup e é removida junto com a fonte.
+
+## Retorno à Home e à Biblioteca
+
+O botão lateral do mouse usa o histórico do Chromium e não passa por `navigateFromWork`. `handleRouteChange` distingue esse caminho das rotas abertas pelo Auri e recupera o mesmo contexto. Não há tratamento de `app-command`, que causaria navegação dupla.
+
+Ao sair, a Home guarda ordem e posição do cartão de origem. Ao voltar, alinha o mesmo cartão. Se ele saiu da lista, usa o vizinho mais próximo. Abrir a Home pela barra lateral começa do topo e com a ordem atualizada. A Biblioteca guarda filtros, pesquisa, ordenação e rolagem da rota de origem, inclusive em `/library/chapters/5`.

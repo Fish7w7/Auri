@@ -1,0 +1,6 @@
+#include <windows.h>
+#include "resource.h"
+
+IDI_AURI ICON "icon.ico"
+IDR_AURI_PNG RCDATA "auri-icon.png"
+2 RT_MANIFEST "controls.manifest"

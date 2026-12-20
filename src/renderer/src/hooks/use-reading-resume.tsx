@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import type { Source } from '@shared/contracts'
 import { AlternativeSourceDialog } from '../components/work/AlternativeSourceDialog'
 import { useToast } from '../components/ui/Toast'
-import { listEligibleReadingSources, openReadingSource, selectResumeSource } from '../lib/source-selection'
+import { fetchSeriesPage, listEligibleReadingSources, openReadingSource, SeriesPageUnavailableError, selectResumeSource } from '../lib/source-selection'
+import { requestSourceFix } from '../app/source-fix'
 import { mapDomainError } from '../lib/format'
 
 export function useReadingResume(refresh: () => void) {
@@ -14,12 +15,21 @@ export function useReadingResume(refresh: () => void) {
   async function openSource(source: Source, availableSources: readonly Source[] = []): Promise<boolean> {
     try {
       await openReadingSource(source, {
+        seriesPage: fetchSeriesPage,
         openExternal: (url) => window.auri.shell.openExternal({ url }),
         markUsed: (sourceId) => window.auri.sources.markUsed({ sourceId })
       })
       refresh()
       return true
-    } catch {
+    } catch (error) {
+      if (error instanceof SeriesPageUnavailableError) {
+        showToast({
+          kind: 'error',
+          message: `Não identificamos a página da obra em ${source.name || source.domain}. O capítulo salvo não foi aberto.`,
+          action: { label: 'Corrigir endereço', onClick: () => requestSourceFix(source.workId, source.id) }
+        })
+        return false
+      }
       const otherSources = listEligibleReadingSources(availableSources).filter((candidate) => candidate.id !== source.id)
       showToast({
         kind: 'error',
@@ -56,9 +66,27 @@ export function useReadingResume(refresh: () => void) {
     }
   }
 
+  /** Abrir um capítulo não altera o progresso; somente registra o uso da fonte. */
+  async function openChapter(sourceId: string, url: string) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    try {
+      await window.auri.shell.openExternal({ url })
+      await window.auri.sources.markUsed({ sourceId })
+      refresh()
+    } catch (error) {
+      showToast({ kind: 'error', message: mapDomainError(error) })
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
   return {
     busy,
     openSource,
+    openChapter,
     open: (workId: string, onMissing: () => void) => withSources(workId, onMissing, false),
     choose: (workId: string, onMissing: () => void) => withSources(workId, onMissing, true),
     dialog: <AlternativeSourceDialog open={alternatives.length > 0} sources={alternatives}

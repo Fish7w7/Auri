@@ -6,7 +6,7 @@ O [package.json](../../package.json) define a versão do Auri. Os comandos `npm 
 
 Use Windows x64, Node.js 22.12 ou mais recente e as dependências do lockfile. Disponibilize o ZIP e a metadata oficiais da Extension Embedded nos caminhos definidos em [browser-extension.config.json](../../build/browser-extension.config.json). Consulte [desenvolvimento local](browser-extension.md#desenvolvimento-local) para o layout dos repositórios e a preparação inicial.
 
-A preparação valida os hashes dos inputs, a chave pública, o ID Embedded, a versão, os arquivos, as permissões, os locales e o host PROD. A 1.15.1 usa Embedded 0.3.2 com ID `agefiaohfielfgadiagemnflekbboblp`.
+A preparação valida os hashes dos inputs, a chave pública, o ID Embedded, a versão, os arquivos, as permissões, os locales e o host PROD. A 1.16.0 usa Embedded 0.3.2 com ID `agefiaohfielfgadiagemnflekbboblp`.
 
 Desktop e extensão instalam o mesmo `vendor/auri-protocol-0.2.1.tgz`, cuja integridade consta nos lockfiles. O pacote local contém fonte e módulos compilados da migração sobre o [Auri-Protocol v0.2.0](https://github.com/Fish7w7/Auri-Protocol/tree/v0.2.0). Usa Zod 4.6.6 e mantém o wire v1. Para atualizar o pacote, execute os testes e o build no checkout do Protocol, gere o tarball com `npm pack --ignore-scripts` e atualize os dois lockfiles a partir do mesmo arquivo.
 
@@ -47,14 +47,14 @@ Não execute dois empacotamentos ao mesmo tempo no mesmo checkout; eles comparti
 
 ## Conferência do artefato
 
-Mantenha o conjunto correspondente ao mesmo Setup da 1.15.1.
+Mantenha o conjunto correspondente ao mesmo Setup da 1.16.0.
 
 | Arquivo em `release/` | Conferência |
 | --- | --- |
-| `Auri-Setup-1.15.1-x64.exe` | Versão, tamanho exato, SHA-256, SHA-512 Base64 e hexadecimal. |
-| `Auri-Setup-1.15.1-x64.exe.blockmap` | Tamanho e checksums dos blocos do Setup correspondente. |
-| `latest.yml` | Versão 1.15.1, nome do Setup, tamanho e SHA-512 iguais aos bytes atuais. |
-| `auri-compatibility.json` | Versão 1.15.1, `minSchema: 1` e `maxSchema: 3`. |
+| `Auri-Setup-1.16.0-x64.exe` | Versão, tamanho exato, SHA-256, SHA-512 Base64 e hexadecimal. |
+| `Auri-Setup-1.16.0-x64.exe.blockmap` | Tamanho e checksums dos blocos do Setup correspondente. |
+| `latest.yml` | Versão 1.16.0, nome do Setup, tamanho e SHA-512 iguais aos bytes atuais. |
+| `auri-compatibility.json` | Versão 1.16.0, `minSchema: 1` e `maxSchema: 5`. |
 
 Para auditar sem executar o instalador:
 
@@ -86,9 +86,9 @@ Espere builds e auditorias terminarem antes da limpeza. Preserve os binários DE
 
 A publicação é uma etapa separada do empacotamento local. Para publicar um candidato já validado, use os mesmos arquivos conferidos na auditoria.
 
-1. Revise os diffs e envie os commits aprovados da extensão e do Desktop. Aponte as tags `v0.3.2` e `v1.15.1` para os commits correspondentes.
+1. Revise os diffs e envie os commits aprovados da extensão e do Desktop. Aponte a tag `v1.16.0` para o commit correspondente. Quando a extensão mudar, aponte também a tag dela.
 2. Prepare a release da extensão com o ZIP Embedded e a metadata da mesma versão. O pacote Chromium pode acompanhar a release como arquivo separado para distribuição em loja.
-3. Crie o rascunho da release `v1.15.1` no GitHub do Desktop. Use as [notas da versão](../releases/1.15.1.md) e anexe o Setup, o blockmap, `latest.yml` e `auri-compatibility.json` do candidato validado.
+3. Crie o rascunho da release `v1.16.0` no GitHub do Desktop. Use as [notas da versão](../releases/1.16.0.md) e anexe o Setup, o blockmap, `latest.yml` e `auri-compatibility.json` do candidato validado.
 4. Confira a tag, os nomes, os tamanhos e os hashes dos arquivos do rascunho antes de publicar. Mantenha o conjunto no canal estável quando a publicação for aprovada.
 
 O comando `npm run release:win` recompila o projeto, gera outro Setup e envia os novos arquivos para um rascunho. Para publicar o candidato já conferido, carregue os arquivos diretamente no rascunho do GitHub. Quando o pipeline automatizado for usado, forneça `GH_TOKEN` como segredo do CI ou variável de ambiente.

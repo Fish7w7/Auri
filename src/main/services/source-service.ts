@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import type { CreateSourceRequest, UpdateSourceRequest } from '@shared/contracts'
+import type { CreateSourceRequest, LibrarySourceEntry, UpdateSourceRequest } from '@shared/contracts'
 import { DomainError } from '@shared/errors/domain-error'
 import {
   createSourceSchema,
@@ -16,6 +16,8 @@ import { generateId, parseDomainInput, utcNow, type Clock, type IdGenerator } fr
 import type { SourceIdentityService } from './source-identity-service'
 
 export class SourceService {
+  private readonly changeListeners = new Set<() => void>()
+
   constructor(
     private readonly db: Database.Database,
     private readonly sources: SourceRepository,
@@ -24,6 +26,16 @@ export class SourceService {
     private readonly clock: Clock = utcNow,
     private readonly idGenerator: IdGenerator = generateId
   ) {}
+
+  /** Avisa quando o endereço de uma fonte pode ter mudado, inclusive por cadastros vindos da extensão. */
+  onSourcesChanged(listener: () => void): () => void {
+    this.changeListeners.add(listener)
+    return () => this.changeListeners.delete(listener)
+  }
+
+  private notifyChanged(): void {
+    for (const listener of this.changeListeners) listener()
+  }
 
   createSource(input: unknown, identityContext?: SourceIdentityInput): Source {
     const request = parseDomainInput(createSourceSchema, input) as CreateSourceRequest
@@ -62,7 +74,9 @@ export class SourceService {
       if (source.isPreferred) this.sources.clearPreferred(source.workId, now)
       return this.sources.create(source)
     })
-    return create.immediate()
+    const created = create.immediate()
+    this.notifyChanged()
+    return created
   }
 
   assertExternalDraftSourceAvailable(
@@ -101,13 +115,19 @@ export class SourceService {
       if (updated.isPreferred) this.sources.clearPreferred(updated.workId, updated.updatedAt)
       return this.sources.update(updated)
     })
-    return update.immediate()
+    const saved = update.immediate()
+    this.notifyChanged()
+    return saved
   }
 
   listByWork(input: unknown): Source[] {
     const { workId } = parseDomainInput(workIdSchema, input)
     this.requireActiveWork(workId)
     return this.sources.listByWork(workId)
+  }
+
+  listLibrary(): LibrarySourceEntry[] {
+    return this.sources.listForLibrary()
   }
 
   setPreferredSource(input: unknown): Source {

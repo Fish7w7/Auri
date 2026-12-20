@@ -5,7 +5,7 @@ import type { PageTransport, PageTransportResponse } from './types'
 export class ElectronPageTransport implements PageTransport {
   isOnline(): boolean { return net.isOnline() }
 
-  async request(url: string, { maxBytes, timeoutMs }: { maxBytes: number; timeoutMs: number }): Promise<PageTransportResponse> {
+  async request(url: string, { maxBytes, timeoutMs, accept = 'text/html,application/xhtml+xml;q=0.9' }: { maxBytes: number; timeoutMs: number; accept?: string }): Promise<PageTransportResponse> {
     if (!this.isOnline()) throw new DomainError('URL_FETCH_FAILED', 'Sem conexão com a internet. Verifique sua conexão e tente novamente.', { offline: true })
     const controller = new AbortController()
     let timedOut = false
@@ -16,7 +16,7 @@ export class ElectronPageTransport implements PageTransport {
         redirect: 'manual',
         credentials: 'omit',
         signal: controller.signal,
-        headers: { Accept: 'text/html,application/xhtml+xml;q=0.9' }
+        headers: { Accept: accept }
       })
       const headers: Record<string, string> = {}
       response.headers.forEach((value, key) => { headers[key.toLocaleLowerCase('en-US')] = value })

@@ -14,10 +14,16 @@ import { normalizeSearchText } from '@shared/utils/normalize-search-text'
 import type { WorkRepository } from '../database/repositories/work-repository'
 import type { CollectionRepository } from '../database/repositories/collection-repository'
 import type { SourceRepository } from '../database/repositories/source-repository'
+import type { ChapterTrackingService } from './chapter-tracking/chapter-tracking-service'
 import { parseDomainInput } from './service-utils'
 
 export class LibraryService {
-  constructor(private readonly works: WorkRepository, private readonly collections: CollectionRepository, private readonly sources: SourceRepository) {}
+  constructor(
+    private readonly works: WorkRepository,
+    private readonly collections: CollectionRepository,
+    private readonly sources: SourceRepository,
+    private readonly chapterTracking: ChapterTrackingService
+  ) {}
 
   listWorks(input?: unknown): Work[] {
     const request = parseDomainInput(listWorksSchema, input) as ListWorksRequest
@@ -28,12 +34,17 @@ export class LibraryService {
     const request = parseDomainInput(searchLibrarySchema, input) as SearchLibraryRequest
     const normalizedQuery = normalizeSearchText(request.query)
     const { query: _query, recentWorkIds, ...filters } = request
-    return this.works.searchActive(normalizedQuery, recentWorkIds, this.normalizeQuery({ ...filters, search: normalizedQuery }))
+    const { pendingChapters, limit, ...rest } = this.normalizeQuery({ ...filters, search: normalizedQuery })
+    if (!pendingChapters) return this.works.searchActive(normalizedQuery, recentWorkIds, { ...rest, limit })
+    return this.chapterTracking.selectWorks(this.works.searchActive(normalizedQuery, recentWorkIds, rest), { minimum: pendingChapters }).slice(0, limit)
   }
 
   queryWorks(input?: unknown): Work[] {
-    const request = parseDomainInput(libraryQuerySchema, input ?? {}) as LibraryQuery
-    return this.works.queryActive(this.normalizeQuery(request))
+    const { pendingChapters, sort, limit, ...rest } = this.normalizeQuery(parseDomainInput(libraryQuerySchema, input ?? {}) as LibraryQuery)
+    if (!pendingChapters && sort !== 'pending_desc') return this.works.queryActive({ ...rest, sort, limit })
+    // A contagem vem dos resultados salvos de cada fonte; filtro e ordenação acontecem depois da consulta.
+    const works = this.works.queryActive({ ...rest, sort: sort === 'pending_desc' ? 'last_read_desc' : sort })
+    return this.chapterTracking.selectWorks(works, { minimum: pendingChapters, sortByPending: sort === 'pending_desc' }).slice(0, limit)
   }
 
   getSummary(): LibrarySummary {
