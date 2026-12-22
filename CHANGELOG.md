@@ -1,4 +1,4 @@
-# Auri 1.17.0 — em desenvolvimento
+# Auri 1.17.0 — Avisos de capítulos
 
 ### Novidades
 

@@ -1,6 +1,6 @@
 # Documentação do Auri
 
-Este índice reúne os guias mantidos no repositório. A versão do Desktop é **1.16.0**, com **Auri Extension Embedded 0.3.2**, schema **5** e compatibilidade com schemas **1–5**.
+Este índice reúne os guias mantidos no repositório. A versão do Desktop é **1.17.0**, com **Auri Extension Embedded 0.5.0**, schema **5** e compatibilidade com schemas **1–5**.
 
 As fontes dessas informações são o [package.json](../package.json), a [configuração Embedded](../build/browser-extension.config.json) e a [compatibilidade de schema](../schema-compatibility.json).
 
@@ -24,6 +24,7 @@ As fontes dessas informações são o [package.json](../package.json), a [config
 
 ## Releases
 
+- [Auri 1.17.0](releases/1.17.0.md) traz a verificação automática de capítulos, o aviso de capítulos novos, o selo “novo” e o envio de capítulos pela extensão.
 - [Auri 1.16.0](releases/1.16.0.md) traz a verificação de capítulos no ToonLivre, o filtro 5+ e o novo destino de Continuar lendo.
 - [Auri 1.15.1](releases/1.15.1.md) reúne a abertura cinematográfica, Ações Rápidas, Continuar Lendo 2.0 e Estatísticas.
 - [Auri 1.15.0](releases/1.15.0.md) foi substituída pela 1.15.1.

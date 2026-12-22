@@ -99,13 +99,16 @@ export async function runHeadlessSmoke(
   if (!environment.isBackupSmoke) return false
 
   const marker = `Packaged Backup ${Date.now()}`
-  context.services.works.createWork({ title: marker, mediaType: 'other', userStatus: 'want_to_read' })
+  // O perfil do smoke é reaproveitado entre execuções: as obras de rodadas anteriores já foram revistas.
+  const previous = context.services.library.queryWorks({ search: 'Packaged Backup', limit: 40 }).map((work) => work.id)
+  const created = context.services.works.createWork({ title: marker, mediaType: 'other', userStatus: 'want_to_read', reviewedWorkIds: previous })
   const backup = await context.services.backups.createBackup('manual')
   const preview = await context.services.backups.previewBackup(backup.path)
   const exportPath = join(app.getPath('userData'), 'packaged-export.json')
   context.services.transfer.exportJson(exportPath)
   const importPreview = context.services.transfer.analyzeImport(exportPath)
   if (preview.workCount < 1 || importPreview.total < 1) throw new Error('Backup/export preview vazio.')
+  context.services.works.moveToTrash({ workId: created.id })
   console.log(`AURI_BACKUP_SMOKE_TEST_OK backup=${backup.fileName} works=${preview.workCount}`)
   app.quit()
   return true
