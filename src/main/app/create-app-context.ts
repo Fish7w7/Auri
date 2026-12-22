@@ -45,6 +45,7 @@ import { ElectronPageTransport } from '../services/url-metadata/electron-page-tr
 import { SafePageFetcher } from '../services/url-metadata/safe-page-fetcher'
 import type { PageTransport } from '../services/url-metadata/types'
 import { ChapterTrackingService } from '../services/chapter-tracking/chapter-tracking-service'
+import { FileChapterAlertStore, type ChapterAlertStore } from '../services/chapter-tracking/chapter-alert-store'
 import { SeriesPageService } from '../services/series-page/series-page-service'
 import { SeriesPageRepository } from '../database/repositories/series-page-repository'
 import { UrlMetadataService } from '../services/url-metadata/url-metadata-service'
@@ -72,6 +73,7 @@ export interface AppContext {
     sources: SourceService
     library: LibraryService
     chapters: ChapterTrackingService
+    chapterAlerts: ChapterAlertStore
     seriesPages: SeriesPageService
     settings: SettingsService
     firstSteps: FirstStepsService
@@ -190,12 +192,14 @@ export async function createAppContext(app: App, options: CreateAppContextOption
       sources: sourcesRepository,
       overrides: overridesRepository
     }, sourceIdentity, settings, backups)
+    const chapterAlerts = new FileChapterAlertStore(join(paths.root, 'data', 'chapter-alerts.json'), logger)
     const chapters = new ChapterTrackingService(
       worksRepository,
       sourcesRepository,
       new ChapterCheckRepository(database.db),
       options.chapterTransport ?? new ElectronPageTransport(),
-      logger
+      logger,
+      { alerts: chapterAlerts }
     )
     const library = new LibraryService(worksRepository, collectionsRepository, sourcesRepository, chapters)
     const seriesPages = new SeriesPageService(sourcesRepository, new SeriesPageRepository(database.db), pageFetcher, logger)
@@ -212,7 +216,7 @@ export async function createAppContext(app: App, options: CreateAppContextOption
     return {
       database,
       logger,
-      services: { browserExtension: createBrowserExtensionService(app), system, updates, works, progress, sources, library, chapters, seriesPages, settings, firstSteps, details, bulk, resolution, workContext, workMerge, assets, covers, metadata, urlMetadata, externalNavigation, backups, transfer },
+      services: { browserExtension: createBrowserExtensionService(app), system, updates, works, progress, sources, library, chapters, chapterAlerts, seriesPages, settings, firstSteps, details, bulk, resolution, workContext, workMerge, assets, covers, metadata, urlMetadata, externalNavigation, backups, transfer },
       dispose() {
         updates.dispose()
         chapters.dispose()

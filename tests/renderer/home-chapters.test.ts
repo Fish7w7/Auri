@@ -23,14 +23,14 @@ const ids = (list: Work[]) => list.map(({ id }) => id)
 const next = { label: '36', url: 'https://toonlivre.net/obra/36' }
 const tracking = (patch: Partial<ChapterTracking> = {}): ChapterTracking => ({
   sourceId: 'fonte', sourceName: 'ToonLivre', support: 'verifiable', alternativeSourceName: null, checkedAt: yesterday,
-  pending: { kind: 'pending', count: 7, atLeast: false, next }, failure: null, ...patch
+  pending: { kind: 'pending', count: 7, atLeast: false, next }, failure: null, newChapters: 0, ...patch
 })
 const home = (patch: Partial<HomeData> = {}): HomeData => ({ continueReading: [], reading: {}, recent: [], favorites: [], recentlyAdded: [], pinnedCollections: [], ...patch })
 const handlers = { onOpen() {}, onFavorite() {}, onIncrement() {}, onTrash() {}, onContinue() {}, onReadNext() {}, onHide() {}, onChooseSource() {} }
 
 function render(element: ReactElement, overview: Partial<ChapterOverview> = {}, state = null) {
   return renderToStaticMarkup(createElement(ChapterTrackingContext.Provider, {
-    value: { overview: { ...EMPTY_CHAPTER_OVERVIEW, ...overview }, state, check() {} }
+    value: { overview: { ...EMPTY_CHAPTER_OVERVIEW, ...overview }, state, check() {}, acknowledge() {} }
   }, element))
 }
 
@@ -62,6 +62,14 @@ describe('capítulos nas telas', () => {
     expect(html).toContain('<span>Ler do 36</span>')
     expect(html).not.toMatch(/>ToonLivre ·/)
     expect(render(createElement(HomeWorkCard, { work: work('outra'), showLastReadNote: false, ...handlers }), overview)).toContain('<span>Continuar</span>')
+  })
+
+  it('marca capítulos novos na Home, na grade e na lista, e some quando não há novidade', () => {
+    const fresh = { tracking: { obra: tracking({ newChapters: 2 }), uma: tracking({ newChapters: 1 }) } }
+    expect(render(createElement(HomeWorkCard, { work: work('obra'), showLastReadNote: false, ...handlers }), fresh)).toMatch(/class="chapter-new chapter-new--cover"[^>]*>\+2 novos<\/span>/)
+    expect(render(createElement(WorkCard, { work: work('uma'), ...handlers }), fresh)).toMatch(/class="chapter-new chapter-new--cover"[^>]*>novo</)
+    expect(render(createElement(WorkListRow, { work: work('obra'), ...handlers }), fresh)).toContain('+2 novos')
+    expect(render(createElement(HomeWorkCard, { work: work('obra'), showLastReadNote: false, ...handlers }), overview)).not.toContain('chapter-new')
   })
 
   it('mostra a mesma contagem na grade e na lista da Biblioteca, sem os botões da Home', () => {

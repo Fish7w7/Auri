@@ -1,7 +1,7 @@
 import type { HomeReadingDetails, Work } from '@shared/contracts'
 import type { ChapterTracking } from '@shared/chapter-tracking'
 import { useWorkChapterTracking } from '../../app/chapter-tracking'
-import { ChapterCount } from '../chapters/ChapterCount'
+import { ChapterCount, CoverNewChapters } from '../chapters/ChapterCount'
 import { formatChapter, formatRelativeDate } from '../../lib/format'
 import { Button } from '../ui/Button'
 import { KeyboardMenu } from '../ui/KeyboardMenu'
@@ -28,6 +28,7 @@ export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOp
   return <article className="work-card home-work-card" data-work-id={work.id}>
     <button className="work-card__open" onClick={() => onOpen(work)} aria-label={`Abrir ${work.title}`}>
       <WorkCover work={work} />
+      <CoverNewChapters workId={work.id} />
     </button>
     <div className="work-card__body">
       <div className="work-card__heading"><h3 title={work.title}>{work.title}</h3></div>

@@ -1,5 +1,5 @@
 import type { Work } from '@shared/contracts'
-import { ChapterCount } from '../chapters/ChapterCount'
+import { ChapterCount, CoverNewChapters } from '../chapters/ChapterCount'
 import { formatChapter, formatRelativeDate } from '../../lib/format'
 import { WorkActions } from './WorkActions'
 import { WorkCover } from './WorkCover'
@@ -23,6 +23,7 @@ export function WorkCard({ work, onOpen, onFavorite, onIncrement, onTrash, onRem
     <article data-work-id={work.id} className={`work-card ${selectionMode ? 'is-selection-mode' : ''} ${selected ? 'is-selected' : ''}`} onClick={selectionMode ? (event) => onSelect?.(work, event.shiftKey) : undefined}>
       <button className="work-card__open" onClick={activate} aria-pressed={selectionMode ? selected : undefined} aria-label={selectionMode ? `${selected ? 'Desmarcar' : 'Selecionar'} ${work.title}` : `Abrir ${work.title}`}>
         <WorkCover work={work} />
+        <CoverNewChapters workId={work.id} />
       </button>
       {selectionMode && <span className="work-selection-indicator" aria-hidden="true">{selected ? '✓' : ''}</span>}
       <div className="work-card__body">

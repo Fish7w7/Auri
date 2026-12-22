@@ -252,6 +252,7 @@ export const searchLibrarySchema = libraryQuerySchema.omit({ search: true }).ext
 })
 
 export const chapterCheckRequestSchema = z.object({ workId: z.string().uuid().optional() }).strict()
+export const chapterAcknowledgeRequestSchema = z.object({ workId: z.string().uuid() }).strict()
 export const seriesPagesRequestSchema = z.object({ workId: z.string().uuid(), resolve: z.boolean().optional() }).strict()
 
 export const homeRequestSchema = z.object({

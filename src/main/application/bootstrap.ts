@@ -1,4 +1,4 @@
-import type { App } from 'electron'
+import { net, type App } from 'electron'
 import { join } from 'node:path'
 import type { AppContext } from '../app/create-app-context'
 import { createAppContext } from '../app/create-app-context'
@@ -7,6 +7,8 @@ import { registerIpcHandlers } from '../ipc/register-ipc-handlers'
 import type { NamedPipeBridgeServer } from '../bridge/named-pipe-server'
 import { startDesktopBridge } from '../bridge/desktop-bridge'
 import { DesktopCommandService } from '../services/desktop-command-service'
+import { ChapterAutoCheckService } from '../services/chapter-tracking/chapter-auto-check'
+import { showNewChaptersNotification } from '../windows/chapter-notifications'
 import { readStoredSettings } from '../services/settings-service'
 import { MainWindowController } from '../windows/main-window-controller'
 import type { MainProcessEnvironment } from './environment'
@@ -20,6 +22,8 @@ export class MainProcessRuntime {
   private context: AppContext | null = null
   private windowController: MainWindowController | null = null
   private bridge: NamedPipeBridgeServer | null = null
+  private chapterAutoCheck: ChapterAutoCheckService | null = null
+  private removeChapterEvents: (() => void) | null = null
   private unregisterIpc: (() => void) | null = null
   private smoke: SmokeRuntime | null = null
   private disposed = false
@@ -88,6 +92,12 @@ export class MainProcessRuntime {
           context: this.context,
           desktop
         })
+        try { this.startChapterAutoCheck(context, desktop) } catch (error) {
+          // Sem verificação automática o app continua funcionando; a manual segue disponível.
+          context.logger.error('chapters', 'Não foi possível iniciar a verificação automática.', {
+            event: 'chapters.auto_check_start_failed', errorCode: error instanceof Error ? error.name : 'UNKNOWN'
+          })
+        }
         if (this.disposed) {
           bridge.close()
           return
@@ -117,6 +127,20 @@ export class MainProcessRuntime {
     else this.windowController?.activateExisting()
   }
 
+  /** Verificação automática de capítulos e o aviso do Windows; só na execução normal do app. */
+  private startChapterAutoCheck(context: AppContext, desktop: DesktopCommandService): void {
+    const { chapters, chapterAlerts, settings } = context.services
+    this.removeChapterEvents = chapters.onCheckEvent((event) => desktop.notifyChaptersChanged(event.state))
+    // Perfis de desenvolvimento podem antecipar a primeira rodada; o app instalado sempre espera.
+    const delay = Number(process.env.AURI_CHAPTER_AUTO_CHECK_DELAY_MS)
+    this.chapterAutoCheck = new ChapterAutoCheckService(chapters, settings, chapterAlerts, context.logger, {
+      isOnline: () => net.isOnline(),
+      notify: (works) => showNewChaptersNotification(works, desktop),
+      startDelayMs: !this.app.isPackaged && Number.isFinite(delay) && delay >= 0 ? delay : undefined
+    })
+    this.chapterAutoCheck.start()
+  }
+
   handleSecondInstance(commandLine: readonly string[]): void {
     if (this.startupFailed || !shouldRestoreWindowForSecondInstance(commandLine)) return
     this.windowController?.activateExisting()
@@ -127,6 +151,10 @@ export class MainProcessRuntime {
     this.disposed = true
     this.resolveServices(false)
     this.bridge?.close()
+    this.chapterAutoCheck?.dispose()
+    this.removeChapterEvents?.()
+    this.chapterAutoCheck = null
+    this.removeChapterEvents = null
     this.windowController?.beginQuit()
     this.unregisterIpc?.()
     this.context?.dispose()

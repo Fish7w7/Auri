@@ -204,6 +204,7 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
     [IPC_CHANNELS.chapters.overview, () => services.chapters.overview()],
     [IPC_CHANNELS.chapters.check, (request) => services.chapters.startCheck(request)],
     [IPC_CHANNELS.chapters.checkState, () => services.chapters.getState()],
+    [IPC_CHANNELS.chapters.acknowledge, (request) => services.chapters.acknowledge(request)],
     [IPC_CHANNELS.settings.get, () => services.settings.getSettings()],
     [IPC_CHANNELS.settings.update, (request) => services.settings.updateSettings(request)],
     [IPC_CHANNELS.settings.getFirstSteps, () => services.firstSteps.getProgress()],

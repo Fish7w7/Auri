@@ -6,7 +6,9 @@ export function createDesktopCommandsApi(ipc: Pick<IpcRenderer, 'on' | 'removeLi
   return {
     onOpenWork: (listener) => subscribe(ipc, IPC_CHANNELS.desktopCommands.openWork, listener),
     onOpenAddWork: (listener) => subscribe(ipc, IPC_CHANNELS.desktopCommands.openAddWork, listener),
-    onWorkChanged: (listener) => subscribe(ipc, IPC_CHANNELS.desktopCommands.workChanged, listener)
+    onWorkChanged: (listener) => subscribe(ipc, IPC_CHANNELS.desktopCommands.workChanged, listener),
+    onOpenChapterUpdates: (listener) => subscribe(ipc, IPC_CHANNELS.desktopCommands.openChapterUpdates, () => listener()),
+    onChaptersChanged: (listener) => subscribe(ipc, IPC_CHANNELS.desktopCommands.chaptersChanged, listener)
   }
 }
 

@@ -1,12 +1,13 @@
 import type { ChapterCheckFailure, ChapterCheckState, ChapterOverview, ChapterTracking, PublishedChapter } from '@shared/chapter-tracking'
-import { countPendingChapters, hasAccumulatedChapters, hasPendingChapters, pendingChapterCount } from '@shared/chapter-tracking'
+import { countNewChapters, countPendingChapters, hasAccumulatedChapters, hasPendingChapters, latestChapterNumber, pendingChapterCount } from '@shared/chapter-tracking'
 import { listEligibleReadingSources, readingSourceUrl } from '@shared/reading-sources'
 import type { Source, UserStatus, Work } from '@shared/types/domain'
 import type { ChapterCheck, ChapterCheckRepository } from '../../database/repositories/chapter-check-repository'
 import type { SourceRepository } from '../../database/repositories/source-repository'
 import type { WorkRepository } from '../../database/repositories/work-repository'
 import type { Logger } from '../../logging/logger'
-import { chapterCheckRequestSchema } from '@shared/schemas/domain'
+import { chapterAcknowledgeRequestSchema, chapterCheckRequestSchema } from '@shared/schemas/domain'
+import { MemoryChapterAlertStore, type ChapterAlertStore } from './chapter-alert-store'
 import { parseDomainInput, utcNow, type Clock } from '../service-utils'
 import type { PageTransport } from '../url-metadata/types'
 import { ChapterCheckError, createJsonRequest, type ChapterSite } from './chapter-site'
@@ -29,12 +30,20 @@ export interface ChapterTrackingOptions {
   sites?: readonly ChapterSite[]
   clock?: Clock
   requestIntervalMs?: number
+  alerts?: ChapterAlertStore
 }
+
+export type ChapterCheckEvent = { kind: 'started' | 'finished'; state: ChapterCheckState }
+
+/** Obra com capítulos novos, para o aviso do sistema. */
+export interface NewChapterSummary { workId: string; title: string; newChapters: number }
 
 export class ChapterTrackingService {
   private readonly sites: readonly ChapterSite[]
   private readonly clock: Clock
   private readonly requestIntervalMs: number
+  private readonly alerts: ChapterAlertStore
+  private readonly listeners = new Set<(event: ChapterCheckEvent) => void>()
   private state: ChapterCheckState = { running: false, workId: null, total: 0, done: 0, finishedAt: null }
   private disposed = false
 
@@ -49,6 +58,13 @@ export class ChapterTrackingService {
     this.sites = options.sites ?? [toonLivre, lycanToons]
     this.clock = options.clock ?? utcNow
     this.requestIntervalMs = options.requestIntervalMs ?? REQUEST_INTERVAL_MS
+    this.alerts = options.alerts ?? new MemoryChapterAlertStore()
+  }
+
+  /** Início e fim de qualquer verificação, manual ou automática. */
+  onCheckEvent(listener: (event: ChapterCheckEvent) => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
   }
 
   /** Situação local de cada obra, sem rede; obras sem fonte reconhecida ficam de fora. */
@@ -68,11 +84,15 @@ export class ChapterTrackingService {
   overview(): ChapterOverview {
     const works = this.trackedWorks()
     const tracking = this.track(works)
-    const overview: ChapterOverview = { tracking: Object.fromEntries(tracking), accumulated: 0, checkedAt: null, failures: [], notPermitted: [], unchecked: 0 }
+    const overview: ChapterOverview = {
+      tracking: Object.fromEntries(tracking), accumulated: 0, checkedAt: null, failures: [], notPermitted: [], unchecked: 0,
+      withNew: 0, automaticCheckAt: this.alerts.lastAutomaticCheckAt()
+    }
     for (const work of works) {
       const item = tracking.get(work.id)
       if (!item) continue
       if (hasAccumulatedChapters(item)) overview.accumulated += 1
+      if (item.newChapters > 0) overview.withNew += 1
       if (item.checkedAt && (!overview.checkedAt || item.checkedAt > overview.checkedAt)) overview.checkedAt = item.checkedAt
       if (item.support === 'not_permitted') overview.notPermitted.push({ workId: work.id, title: work.title, sourceName: item.sourceName })
       else if (item.support === 'verifiable' && item.failure) {
@@ -80,6 +100,27 @@ export class ChapterTrackingService {
       } else if (item.support === 'verifiable' && !item.checkedAt) overview.unchecked += 1
     }
     return overview
+  }
+
+  /** Obras com capítulos novos agora, da que tem mais para a que tem menos. */
+  newChapterSummary(): NewChapterSummary[] {
+    const works = this.trackedWorks()
+    const tracking = this.track(works)
+    return works.flatMap((work) => {
+      const newChapters = tracking.get(work.id)?.newChapters ?? 0
+      return newChapters > 0 ? [{ workId: work.id, title: work.title, newChapters }] : []
+    }).sort((left, right) => right.newChapters - left.newChapters)
+  }
+
+  /** A pessoa abriu a obra: os capítulos conhecidos deixam de ser novos. Sem rede. */
+  acknowledge(input: unknown): void {
+    const { workId } = parseDomainInput(chapterAcknowledgeRequestSchema, input)
+    const tracked = this.selectSource(this.sources.listByWork(workId))
+    if (!tracked?.site.listChapters) return
+    const check = this.checks.listAll().find((item) => item.sourceId === tracked.source.id)
+    if (!check?.chapters || check.seriesUrl !== tracked.seriesUrl) return
+    const latest = latestChapterNumber(check.chapters)
+    if (latest !== null) this.alerts.markSeen(tracked.source.id, latest)
   }
 
   /** Filtra e ordena uma lista já consultada usando os resultados salvos, sem acessar os sites. */
@@ -114,6 +155,7 @@ export class ChapterTrackingService {
       if (tracked?.site.listChapters) items.push({ ...tracked, work })
     }
     this.state = { running: true, workId: workId ?? null, total: items.length, done: 0, finishedAt: null }
+    this.emit('started')
     this.logger.info('chapters', 'Verificação de capítulos iniciada.', { event: 'chapters.check_started', total: items.length })
     try {
       await Promise.all([...groupBy(items, (item) => item.site)].map(([site, siteItems]) => this.checkSite(site, siteItems)))
@@ -126,11 +168,20 @@ export class ChapterTrackingService {
       this.logger.info('chapters', 'Verificação de capítulos concluída.', {
         event: 'chapters.check_finished', total: this.state.total
       })
+      this.emit('finished')
     }
   }
 
   dispose(): void {
     this.disposed = true
+    this.listeners.clear()
+  }
+
+  private emit(kind: ChapterCheckEvent['kind']): void {
+    const event = { kind, state: this.getState() }
+    for (const listener of this.listeners) {
+      try { listener(event) } catch { /* um ouvinte com erro não interrompe a verificação */ }
+    }
   }
 
   private async checkSite(site: ChapterSite, items: readonly CheckItem[]): Promise<void> {
@@ -185,10 +236,23 @@ export class ChapterTrackingService {
     const current = this.sources.findById(source.id)
     if (!current || this.resolve(current)?.seriesUrl !== seriesUrl) return
     if (typeof outcome !== 'string') {
+      this.rememberBaseline(source.id, seriesUrl, outcome)
       this.checks.saveSuccess(source.id, seriesUrl, outcome, this.clock())
       return
     }
     this.checks.saveFailure(source.id, seriesUrl, outcome, this.clock())
+  }
+
+  /**
+   * Primeira lista desta fonte com o recurso de avisos: o que já estava salvo conta como visto, então
+   * só o que esta verificação trouxe de diferente vira novo. Sem lista anterior, nada é novo.
+   */
+  private rememberBaseline(sourceId: string, seriesUrl: string, chapters: readonly PublishedChapter[]): void {
+    if (this.alerts.seen(sourceId) !== undefined) return
+    const previous = this.checks.listAll().find((item) => item.sourceId === sourceId)
+    const known = previous?.chapters && previous.seriesUrl === seriesUrl ? latestChapterNumber(previous.chapters) : null
+    const baseline = known ?? latestChapterNumber(chapters)
+    if (baseline !== null) this.alerts.markSeen(sourceId, baseline)
   }
 
   private describe(work: Work, sources: readonly Source[], checks: ReadonlyMap<string, ChapterCheck>): ChapterTracking | null {
@@ -208,7 +272,8 @@ export class ChapterTrackingService {
       alternativeSourceName: alternative ? sourceName(alternative.source, alternative.site) : null,
       checkedAt: check?.checkedAt ?? null,
       pending: check?.chapters ? countPendingChapters(work.lastReadChapter, check.chapters) : null,
-      failure: check?.failure ? { reason: check.failure, at: check.attemptedAt } : null
+      failure: check?.failure ? { reason: check.failure, at: check.attemptedAt } : null,
+      newChapters: check?.chapters ? countNewChapters(work.lastReadChapter, check.chapters, this.alerts.seen(source.id)) : 0
     }
   }
 

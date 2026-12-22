@@ -68,6 +68,18 @@ Os estados nunca se confundem: **em dia** só aparece com lista confirmada; **n�
 - Falta de conexão, bloqueio e limite de consultas interrompem o site. Três falhas seguidas por demora ou erro do site também.
 - As consultas não enviam cookies nem usam sessão do navegador.
 
+## Verificação automática e capítulos novos
+
+`ChapterAutoCheckService` verifica todas as obras em segundo plano, como **Verificar capítulos**. Ele começa 90 segundos depois de o app abrir e confere a cada 15 minutos se a rodada do período já venceu. O intervalo é escolhido em Configurações › Biblioteca e Home › Capítulos: 6 horas, 12 horas ou uma vez por dia (padrão). A opção vem ligada.
+
+- Uma verificação manual de todas as obras conta como a rodada do período; verificar uma obra só não conta.
+- Sem conexão, a rodada é adiada sem ser gasta. Duas rodadas nunca rodam juntas.
+- Smokes e execuções automatizadas não iniciam o agendador. Em desenvolvimento, `AURI_CHAPTER_AUTO_CHECK_DELAY_MS` antecipa a primeira rodada; o app empacotado ignora essa variável.
+
+**Capítulos novos** são os capítulos pra ler acima do maior capítulo que a pessoa já tinha visto naquela fonte. O registro fica em `data/chapter-alerts.json`, junto com a hora da última rodada automática, fora do banco para não exigir migração. Na primeira lista de uma fonte, o que já estava salvo conta como visto: atualizar o Auri não marca a biblioteca inteira como nova. Abrir os detalhes da obra, **Continuar** e **Ler do N** marcam os capítulos atuais como vistos. Avançar o progresso também reduz a contagem, porque um capítulo lido deixa de ser novo.
+
+Quando uma rodada automática encontra obras com mais capítulos novos do que antes, o Auri mostra um aviso do Windows com até três obras pelo nome. Com uma obra só, o clique abre os detalhes dela; com várias, abre a Biblioteca filtrada em **1 ou mais**. O aviso pode ser desligado sem desligar a verificação. Os selos aparecem na capa dos cartões da Home e da grade e ao lado da contagem na lista.
+
 ## Persistência
 
 A migração 4 cria `source_chapter_checks`, com uma linha por fonte: endereço consultado, última lista confirmada e sua data, última tentativa e falha. Uma falha preserva a lista e a data anteriores. Se o endereço da fonte muda, o resultado deixa de ser exibido. A tabela faz parte do backup e é removida junto com a fonte.

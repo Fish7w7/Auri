@@ -6,7 +6,9 @@ const dependencies = vi.hoisted(() => ({
     services: {
       backups: { runAutomaticIfDue: vi.fn(async () => undefined) },
       updates: { isDevelopmentMock: true },
-      settings: {}
+      settings: {},
+      chapters: { onCheckEvent: vi.fn(() => () => undefined) },
+      chapterAlerts: {}
     },
     logger: { error: vi.fn() },
     dispose: vi.fn()
@@ -19,7 +21,8 @@ const dependencies = vi.hoisted(() => ({
     createIfMissing: vi.fn(), beginQuit: vi.fn(), dispose: vi.fn()
   },
   showStartupRecovery: vi.fn(),
-  assertE2EUserData: vi.fn()
+  assertE2EUserData: vi.fn(),
+  autoCheck: { start: vi.fn(), dispose: vi.fn() }
 }))
 
 vi.mock('@main/app/e2e-user-data', () => ({ assertE2EUserData: dependencies.assertE2EUserData }))
@@ -27,6 +30,8 @@ vi.mock('@main/app/create-app-context', () => ({ createAppContext: vi.fn(async (
 vi.mock('@main/ipc/register-ipc-handlers', () => ({ registerIpcHandlers: vi.fn(() => dependencies.unregisterIpc) }))
 vi.mock('@main/bridge/desktop-bridge', () => ({ startDesktopBridge: vi.fn(async () => dependencies.bridge) }))
 vi.mock('@main/services/desktop-command-service', () => ({ DesktopCommandService: class {} }))
+vi.mock('@main/services/chapter-tracking/chapter-auto-check', () => ({ ChapterAutoCheckService: vi.fn(function () { return dependencies.autoCheck }) }))
+vi.mock('@main/windows/chapter-notifications', () => ({ showNewChaptersNotification: vi.fn() }))
 vi.mock('@main/windows/main-window-controller', () => ({
   MainWindowController: class {
     create = dependencies.windowController.create

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useChapterTracking, useWorkChapterTracking } from '../app/chapter-tracking'
 import type { ReadingHistory, Source, UserStatus, Work, WorkDetails } from '@shared/contracts'
 import { useAppContext } from '../app/app-context'
 import { navigate, navigateFromWork } from '../app/navigation'
@@ -63,6 +64,10 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
   const reload = useCallback(() => { refreshData() }, [refreshData])
   const resume = useReadingResume(reload)
   useEffect(() => { setPageState('loading'); void loadDetails(); void loadHistory() }, [loadDetails, loadHistory])
+  // Abrir a obra conta como ter visto os capítulos que chegaram; o selo “novo” some.
+  const { acknowledge } = useChapterTracking()
+  const newChapters = useWorkChapterTracking(id)?.newChapters ?? 0
+  useEffect(() => { if (newChapters > 0) acknowledge(id) }, [acknowledge, id, newChapters])
   useEffect(() => subscribeToDataChanges(() => { void loadDetails(); void loadHistory() }, id), [id, loadDetails, loadHistory])
   const sourceList = details?.sources
   useEffect(() => {
@@ -160,7 +165,7 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
 
     <section className="progress-stage"><div><span>Último capítulo concluído</span><button className="progress-number" onClick={() => setDialog('progress')}>{work.lastReadChapter?.label ?? '—'}</button><small>{work.lastReadAt ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(work.lastReadAt)) : 'Ainda sem leitura registrada'}</small></div><div className="progress-controls"><IconButton label={numericProgress ? 'Voltar um capítulo' : 'Este progresso não possui um valor numérico.'} icon="chevron-left" disabled={!numericProgress} onClick={() => void numeric('decrement')} /><Button onClick={() => setDialog('progress')}>Editar</Button><Button variant="primary" disabled={!numericProgress} title={numericProgress ? 'Avançar um capítulo' : 'Este progresso não possui um valor numérico.'} onClick={() => void numeric('increment')}>+1</Button></div><Button className="continue-button" variant="primary" disabled={!bestSource} title={bestSource ? `Abre a página da obra em ${bestSource.name || bestSource.domain}` : undefined} onClick={() => bestSource && void openSource(bestSource)}>Continuar lendo</Button></section>
 
-    <WorkChapterStatus work={work} busy={resume.busy} onReadNext={(sourceId, url) => void resume.openChapter(sourceId, url)} />
+    <WorkChapterStatus work={work} busy={resume.busy} onReadNext={(sourceId, url) => void resume.openChapter(sourceId, url, work.id)} />
 
     {!bestSource && <div className="no-source-callout"><div><strong>{details.sources.length === 0 ? 'Nenhuma fonte cadastrada.' : 'Nenhuma fonte ativa disponível para continuar lendo.'}</strong><p>{details.sources.length === 0 ? 'Adicione o site onde você costuma ler esta obra.' : 'Reative uma fonte existente ou adicione uma nova.'}</p></div><Button icon="plus" onClick={() => { setEditingSource(null); setDialog('source') }}>Adicionar fonte</Button></div>}
 

@@ -34,6 +34,8 @@ export interface ChapterTracking {
   pending: PendingChapters | null
   /** Preenchido somente quando a tentativa mais recente falhou. */
   failure: { reason: ChapterCheckFailure; at: string } | null
+  /** Capítulos pra ler que apareceram depois da última vez que a pessoa abriu a obra. */
+  newChapters: number
 }
 
 export interface ChapterCheckState {
@@ -56,6 +58,10 @@ export interface ChapterOverview {
   notPermitted: Array<{ workId: string; title: string; sourceName: string }>
   /** Obras com fonte compatível que ainda não tiveram uma verificação concluída. */
   unchecked: number
+  /** Obras com capítulos novos desde a última vez que foram abertas. */
+  withNew: number
+  /** Última verificação automática iniciada; `null` se nunca houve. */
+  automaticCheckAt: string | null
 }
 
 export interface ChaptersApi {
@@ -63,6 +69,8 @@ export interface ChaptersApi {
   /** Inicia a verificação em segundo plano ou devolve a que já está em andamento. */
   check(request?: { workId?: string }): Promise<ChapterCheckState>
   checkState(): Promise<ChapterCheckState>
+  /** Marca como vistos os capítulos atuais da obra; o selo “novo” some. */
+  acknowledge(request: { workId: string }): Promise<void>
 }
 
 export function countPendingChapters(
@@ -88,6 +96,25 @@ export function countPendingChapters(
     atLeast: unnumbered.size > 0,
     next: { label: next.label, url: next.url }
   }
+}
+
+/** Maior capítulo numerado da lista, ou `null` se nenhum tiver número. */
+export function latestChapterNumber(chapters: readonly PublishedChapter[]): number | null {
+  let latest: number | null = null
+  for (const chapter of chapters) if (chapter.number !== null && (latest === null || chapter.number > latest)) latest = chapter.number
+  return latest
+}
+
+/**
+ * Capítulos novos: publicados depois do último capítulo visto e ainda não lidos. Sem referência
+ * de “visto”, nada é novo — a primeira verificação nunca marca a biblioteca inteira.
+ */
+export function countNewChapters(progress: ChapterProgress | null, chapters: readonly PublishedChapter[], seen: number | undefined): number {
+  if (seen === undefined) return 0
+  const floor = progress?.number != null ? Math.max(seen, progress.number) : seen
+  const numbers = new Set<number>()
+  for (const chapter of chapters) if (chapter.number !== null && chapter.number > floor) numbers.add(chapter.number)
+  return numbers.size
 }
 
 /** Capítulos pra ler confirmados: 0 quando em dia, `null` quando a quantidade é desconhecida. */

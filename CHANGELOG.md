@@ -1,3 +1,13 @@
+# Auri 1.17.0 — em desenvolvimento
+
+### Novidades
+
+- **Verificação automática de capítulos.** O Auri confere as obras do ToonLivre em segundo plano, uma vez por dia ou no intervalo escolhido em Configurações › Biblioteca e Home › Capítulos. Uma verificação manual de todas as obras conta como a do período.
+- **Aviso de capítulos novos.** Quando a verificação automática encontra capítulos novos, uma notificação do Windows mostra as obras. O clique abre a obra ou, com várias, a Biblioteca filtrada.
+- **Selo “novo”.** Capas da Home e da grade, e a lista da Biblioteca, marcam quantos capítulos chegaram desde a última vez que você abriu a obra. Abrir os detalhes, **Continuar** ou **Ler do N** tira o selo.
+
+A LycanToons continua sem verificação automática. Esta versão mantém o schema **5**.
+
 # Auri 1.16.0 — Capítulos em dia
 
 > Faça um backup antes de atualizar: o banco migra para o schema **5**, e versões anteriores não abrem a biblioteca migrada.

@@ -16,6 +16,8 @@ import { ErrorState, LoadingState } from '../components/ui/States'
 import { useToast } from '../components/ui/Toast'
 import { applyLibraryImport } from '../lib/apply-library-import'
 import { FirstStepsSettings } from '../components/home/FirstSteps'
+import { useChapterTracking } from '../app/chapter-tracking'
+import { formatCheckTime } from '../lib/chapter-tracking'
 
 export const SETTINGS_SECTIONS = [
   { id: 'appearance', label: 'Aparência', icon: 'grid' },
@@ -279,6 +281,7 @@ export function SettingsPage({ initialSection }: { initialSection?: SettingsSect
             </SettingRow>
             <p className="settings-info-note">O Auri lembra automaticamente a última ordenação usada na Biblioteca.</p>
           </SettingsGroup>
+          <ChapterSettings />
           <SettingsGroup title="Home">
             <SettingRow title="Obras ocultas da Home" description="Obras ocultas deixam de aparecer nas seções da Home, mas continuam normalmente disponíveis na Biblioteca.">
               <div className="setting-inline"><span className="settings-count">{hiddenWorks.length} {hiddenWorks.length === 1 ? 'obra oculta' : 'obras ocultas'}</span><Button onClick={() => { setHiddenManagerOpen(true); void loadHiddenWorks() }}>Gerenciar</Button></div>
@@ -469,4 +472,23 @@ function backupTypeDescription(type: BackupState['backups'][number]['type']): st
 
 function BackupDialogContext({ backup }: { backup: BackupRecord | BackupPreview }) {
   return <div className="backup-dialog-context"><strong>{backupTypeLabel(backup.type)}</strong><time dateTime={backup.createdAt}>{formatBackupDate(backup.createdAt)}</time><span>{formatBackupMetadata(backup)}</span></div>
+}
+
+/** Verificação automática de capítulos: frequência, aviso do Windows e a última rodada. */
+function ChapterSettings() {
+  const { settings, updateSettings } = useAppContext()
+  const { overview } = useChapterTracking()
+  const last = overview.automaticCheckAt
+  return <SettingsGroup title="Capítulos">
+    <SettingRow title="Verificar automaticamente" description="Confere em segundo plano as obras com fonte do ToonLivre e atualiza a contagem de capítulos pra ler.">
+      <Switch checked={settings.chapterAutoCheck} label="Verificar capítulos automaticamente" onCheckedChange={(chapterAutoCheck) => void updateSettings({ chapterAutoCheck })} />
+    </SettingRow>
+    <SettingRow title="Frequência" description="Intervalo mínimo entre as verificações. Com o Auri fechado, a próxima acontece quando ele for aberto.">
+      <Select label="Frequência da verificação" value={settings.chapterAutoCheckInterval} disabled={!settings.chapterAutoCheck} onChange={(value) => void updateSettings({ chapterAutoCheckInterval: value as '6h' | '12h' | '24h' })} options={[{ value: '6h', label: 'A cada 6 horas' }, { value: '12h', label: 'A cada 12 horas' }, { value: '24h', label: 'Uma vez por dia' }]} />
+    </SettingRow>
+    <SettingRow title="Avisar sobre capítulos novos" description="Mostra uma notificação do Windows quando a verificação automática encontra capítulos novos.">
+      <Switch checked={settings.chapterNotifications} disabled={!settings.chapterAutoCheck} label="Avisar sobre capítulos novos" onCheckedChange={(chapterNotifications) => void updateSettings({ chapterNotifications })} />
+    </SettingRow>
+    <p className="settings-info-note">{last ? `Última verificação de todas as obras: ${formatCheckTime(last)}.` : 'Nenhuma verificação de todas as obras ainda.'} A LycanToons não é verificada automaticamente.</p>
+  </SettingsGroup>
 }

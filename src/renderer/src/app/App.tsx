@@ -26,7 +26,7 @@ import { getActiveLibraryNavigationSnapshot } from './navigation-session'
 import { navigateToWork } from './navigation'
 import type { WorkCommand } from '../lib/quick-search'
 
-const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [], firstSteps: null }
+const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [], firstSteps: null, chapterAutoCheck: true, chapterAutoCheckInterval: '24h', chapterNotifications: true }
 const EMPTY_SUMMARY: LibrarySummary = { total: 0, favorite: 0, byStatus: { want_to_read: 0, reading: 0, paused: 0, waiting: 0, completed: 0, dropped: 0 } }
 
 export function App() {
@@ -88,7 +88,13 @@ function AppShell() {
       void loadSummary()
       dispatchDataChanged(change)
     })
-    return () => { removeOpenWork(); removeOpenAddWork(); removeWorkChanged() }
+    // Clique no aviso de capítulos novos com várias obras: a Biblioteca com tudo o que há para ler.
+    const removeOpenChapterUpdates = window.auri.desktopCommands.onOpenChapterUpdates(() => {
+      setQuickSearchOpen(false)
+      setWorkCommand(null)
+      navigate('/library/chapters/1')
+    })
+    return () => { removeOpenWork(); removeOpenAddWork(); removeWorkChanged(); removeOpenChapterUpdates() }
   }, [loadSummary])
   const updateSettings = useCallback(async (patch: UpdateSettingsRequest) => {
     const operation = settingsUpdateQueue.current.then(async () => {

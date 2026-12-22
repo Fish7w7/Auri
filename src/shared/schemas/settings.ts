@@ -16,6 +16,9 @@ const homePreferencesValueSchema = z.object({
 export const homePreferencesSchema = z.preprocess(normalizeHomePreferences, homePreferencesValueSchema)
 export const recentWorkIdsSchema = z.preprocess(normalizeRecentWorkIds, z.array(z.string()).max(20))
 
+/** Intervalo mínimo entre verificações automáticas de capítulos. */
+export const chapterAutoCheckIntervalSchema = z.enum(['6h', '12h', '24h'])
+
 const firstStepsSchema = z.object({
   dismissed: z.boolean().default(false),
   workAdded: z.boolean().default(false),
@@ -37,7 +40,10 @@ export const appSettingsSchema = z.object({
   backupDirectory: z.string().trim().min(1).nullable().default(null),
   homePreferences: homePreferencesSchema.default(DEFAULT_HOME_PREFERENCES),
   recentWorkIds: recentWorkIdsSchema.default([]),
-  firstSteps: firstStepsSchema.nullable().default(null).catch(null)
+  firstSteps: firstStepsSchema.nullable().default(null).catch(null),
+  chapterAutoCheck: z.boolean().default(true),
+  chapterAutoCheckInterval: chapterAutoCheckIntervalSchema.default('24h'),
+  chapterNotifications: z.boolean().default(true)
 })
 
 export const updateSettingsSchema = z.object({
@@ -53,5 +59,8 @@ export const updateSettingsSchema = z.object({
   backupRetention: z.number().int().min(1).max(100).optional(),
   backupDirectory: z.string().trim().min(1).nullable().optional(),
   homePreferences: homePreferencesSchema.optional(),
-  recentWorkIds: recentWorkIdsSchema.optional()
+  recentWorkIds: recentWorkIdsSchema.optional(),
+  chapterAutoCheck: z.boolean().optional(),
+  chapterAutoCheckInterval: chapterAutoCheckIntervalSchema.optional(),
+  chapterNotifications: z.boolean().optional()
 })

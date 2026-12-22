@@ -1,5 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { DesktopAddWorkDraft, DesktopWorkChange } from '@shared/contracts'
+import type { ChapterCheckState } from '@shared/chapter-tracking'
 import { IPC_CHANNELS } from '@shared/constants/ipc-channels'
 import {
   activateMainWindow,
@@ -20,11 +21,16 @@ export class DesktopCommandService {
   openAddWork(draft: DesktopAddWorkDraft): void {
     this.sendCommand(IPC_CHANNELS.desktopCommands.openAddWork, draft, true)
   }
-  notifyWorkChanged(change: DesktopWorkChange): void {
+  openChapterUpdates(): void { this.sendCommand(IPC_CHANNELS.desktopCommands.openChapterUpdates, '') }
+  notifyWorkChanged(change: DesktopWorkChange): void { this.broadcast(IPC_CHANNELS.desktopCommands.workChanged, change) }
+  /** Verificação de capítulos iniciada ou concluída fora da tela atual, inclusive a automática. */
+  notifyChaptersChanged(state: ChapterCheckState): void { this.broadcast(IPC_CHANNELS.desktopCommands.chaptersChanged, state) }
+
+  private broadcast(channel: string, payload: unknown): void {
     const window = this.getWindow()
     if (!window || window.isDestroyed() || window.webContents.isDestroyed()) return
     const notify = () => {
-      if (!window.isDestroyed() && !window.webContents.isDestroyed()) window.webContents.send(IPC_CHANNELS.desktopCommands.workChanged, change)
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) window.webContents.send(channel, payload)
     }
     if (window.webContents.isLoadingMainFrame()) window.webContents.once('did-finish-load', notify)
     else notify()

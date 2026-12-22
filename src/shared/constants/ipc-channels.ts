@@ -11,7 +11,9 @@ export const IPC_CHANNELS = {
   desktopCommands: {
     openWork: 'auri:desktop-command:open-work',
     openAddWork: 'auri:desktop-command:open-add-work',
-    workChanged: 'auri:desktop-command:work-changed'
+    workChanged: 'auri:desktop-command:work-changed',
+    openChapterUpdates: 'auri:desktop-command:open-chapter-updates',
+    chaptersChanged: 'auri:desktop-command:chapters-changed'
   },
   bulk: {
     setStatus: 'auri:bulk:set-status',
@@ -115,7 +117,8 @@ export const IPC_CHANNELS = {
   chapters: {
     overview: 'auri:chapters:overview',
     check: 'auri:chapters:check',
-    checkState: 'auri:chapters:check-state'
+    checkState: 'auri:chapters:check-state',
+    acknowledge: 'auri:chapters:acknowledge'
   },
   settings: {
     getFirstSteps: 'auri:settings:first-steps',

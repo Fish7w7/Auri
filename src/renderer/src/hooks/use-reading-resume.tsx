@@ -5,9 +5,11 @@ import { useToast } from '../components/ui/Toast'
 import { fetchSeriesPage, listEligibleReadingSources, openReadingSource, SeriesPageUnavailableError, selectResumeSource } from '../lib/source-selection'
 import { requestSourceFix } from '../app/source-fix'
 import { mapDomainError } from '../lib/format'
+import { useChapterTracking } from '../app/chapter-tracking'
 
 export function useReadingResume(refresh: () => void) {
   const { showToast } = useToast()
+  const { acknowledge } = useChapterTracking()
   const [alternatives, setAlternatives] = useState<Source[]>([])
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -19,6 +21,7 @@ export function useReadingResume(refresh: () => void) {
         openExternal: (url) => window.auri.shell.openExternal({ url }),
         markUsed: (sourceId) => window.auri.sources.markUsed({ sourceId })
       })
+      acknowledge(source.workId)
       refresh()
       return true
     } catch (error) {
@@ -67,13 +70,14 @@ export function useReadingResume(refresh: () => void) {
   }
 
   /** Abrir um capítulo não altera o progresso; somente registra o uso da fonte. */
-  async function openChapter(sourceId: string, url: string) {
+  async function openChapter(sourceId: string, url: string, workId?: string) {
     if (pending.current) return
     pending.current = true
     setBusy(true)
     try {
       await window.auri.shell.openExternal({ url })
       await window.auri.sources.markUsed({ sourceId })
+      if (workId) acknowledge(workId)
       refresh()
     } catch (error) {
       showToast({ kind: 'error', message: mapDomainError(error) })

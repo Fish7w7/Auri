@@ -136,7 +136,8 @@ export const domainApi: Omit<AuriApi, 'system' | 'settings' | 'desktopCommands' 
   chapters: {
     overview: () => invoke(IPC_CHANNELS.chapters.overview),
     check: (request) => invoke(IPC_CHANNELS.chapters.check, request ?? {}),
-    checkState: () => invoke(IPC_CHANNELS.chapters.checkState)
+    checkState: () => invoke(IPC_CHANNELS.chapters.checkState),
+    acknowledge: (request) => invoke(IPC_CHANNELS.chapters.acknowledge, request)
   },
   backup: {
     state: () => invoke(IPC_CHANNELS.backup.state),
