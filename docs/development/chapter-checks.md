@@ -78,7 +78,15 @@ Os estados nunca se confundem: **em dia** só aparece com lista confirmada; **n�
 
 **Capítulos novos** são os capítulos pra ler acima do maior capítulo que a pessoa já tinha visto naquela fonte. O registro fica em `data/chapter-alerts.json`, junto com a hora da última rodada automática, fora do banco para não exigir migração. Na primeira lista de uma fonte, o que já estava salvo conta como visto: atualizar o Auri não marca a biblioteca inteira como nova. Abrir os detalhes da obra, **Continuar** e **Ler do N** marcam os capítulos atuais como vistos. Avançar o progresso também reduz a contagem, porque um capítulo lido deixa de ser novo.
 
-Quando uma rodada automática encontra obras com mais capítulos novos do que antes, o Auri mostra um aviso do Windows com até três obras pelo nome. Com uma obra só, o clique abre os detalhes dela; com várias, abre a Biblioteca filtrada em **1 ou mais**. O aviso pode ser desligado sem desligar a verificação. Os selos aparecem na capa dos cartões da Home e da grade e ao lado da contagem na lista.
+Quando uma rodada automática encontra obras com mais capítulos novos do que antes, o Auri mostra um aviso do Windows com até três obras pelo nome. Com uma obra só, o clique abre os detalhes dela. Com várias, abre a Biblioteca só com as obras daquele aviso (rota `#/library/aviso/<id>`, chip **Obras do aviso (N)**). Os IDs são fixados no momento do aviso: a lista continua a mesma depois que os selos são vistos, ao voltar de uma obra ou ao recarregar a janela, e limpar o chip volta à Biblioteca inteira. O aviso pode ser desligado sem desligar a verificação. Os selos aparecem na capa dos cartões da Home e da grade e ao lado da contagem na lista.
+
+## Lista enviada pela extensão
+
+Na página de uma obra da ToonLivre, a extensão 0.5.0 mostra **Enviar capítulos ao Auri** quando o Desktop anuncia a capability `chapters.report`. No clique, ela relê na própria aba a resposta `/api/manga-by-slug/<obra>` que a página já carrega (e a paginação, se a lista vier parcial), com a sessão de quem está no site. Por isso cobre obras exibidas só para contas cadastradas, que a verificação do Desktop recebe como `login_required`. Sem login, a extensão avisa que é preciso entrar no site.
+
+A mensagem leva apenas `workId`, o endereço da página e até 2.000 rótulos de capítulo. `ChapterTrackingService.reportFromPage` só aceita sites com `chapterFromPage` (hoje, só a ToonLivre) e a página da fonte que o Auri acompanha naquela obra (`SOURCE_NOT_FOUND` caso contrário). Os endereços dos capítulos são montados a partir da fonte, nunca copiados da página. A lista é salva como uma verificação bem-sucedida: entra na mesma contagem, nos selos de capítulos novos e na Biblioteca, que se atualiza na hora. Uma verificação automática posterior que receba `login_required` mantém essa lista e mostra a falha ao lado dela.
+
+A LycanToons não tem `chapterFromPage`, então o envio é recusado também pelo Desktop, além de o botão não aparecer.
 
 ## Persistência
 

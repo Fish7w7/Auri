@@ -1,5 +1,5 @@
 import type { BrowserWindow } from 'electron'
-import type { DesktopAddWorkDraft, DesktopWorkChange } from '@shared/contracts'
+import type { DesktopAddWorkDraft, DesktopChapterUpdates, DesktopWorkChange } from '@shared/contracts'
 import type { ChapterCheckState } from '@shared/chapter-tracking'
 import { IPC_CHANNELS } from '@shared/constants/ipc-channels'
 import {
@@ -17,11 +17,12 @@ export class DesktopCommandService {
     private readonly getWindow: () => BrowserWindow | null,
     private readonly options: DesktopCommandServiceOptions = {}
   ) {}
-  openWork(workId: string): void { this.sendCommand(IPC_CHANNELS.desktopCommands.openWork, workId) }
+  openWork(workId: string, explicitUserAction = false): void { this.sendCommand(IPC_CHANNELS.desktopCommands.openWork, workId, explicitUserAction) }
   openAddWork(draft: DesktopAddWorkDraft): void {
     this.sendCommand(IPC_CHANNELS.desktopCommands.openAddWork, draft, true)
   }
-  openChapterUpdates(): void { this.sendCommand(IPC_CHANNELS.desktopCommands.openChapterUpdates, '') }
+  /** Sempre vem do clique num aviso: traz a janela para a frente como ação do usuário. */
+  openChapterUpdates(workIds: readonly string[]): void { this.sendCommand(IPC_CHANNELS.desktopCommands.openChapterUpdates, { workIds: [...workIds] }, true) }
   notifyWorkChanged(change: DesktopWorkChange): void { this.broadcast(IPC_CHANNELS.desktopCommands.workChanged, change) }
   /** Verificação de capítulos iniciada ou concluída fora da tela atual, inclusive a automática. */
   notifyChaptersChanged(state: ChapterCheckState): void { this.broadcast(IPC_CHANNELS.desktopCommands.chaptersChanged, state) }
@@ -36,7 +37,7 @@ export class DesktopCommandService {
     else notify()
   }
 
-  private sendCommand(channel: string, payload: string | DesktopAddWorkDraft, explicitUserAction = false): void {
+  private sendCommand(channel: string, payload: string | DesktopAddWorkDraft | DesktopChapterUpdates, explicitUserAction = false): void {
     const window = this.getWindow()
     if (!window || window.isDestroyed()) throw new Error('A janela principal não está disponível.')
     if (explicitUserAction) {

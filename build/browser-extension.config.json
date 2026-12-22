@@ -1,10 +1,10 @@
 {
-  "zipPath": "../Auri-Extension/release/auri-extension-0.3.2-embedded.zip",
-  "metadataPath": "../Auri-Extension/release/auri-extension-0.3.2-embedded.json",
-  "sha256": "62f35b96e5d0a20073930e7fc9bf82d1f4a2ae82649bf332cf6d2202a344786d",
-  "metadataSha256": "d5a6ca241f739a60b42e4463fcab104a43f085cf2c23da145e22b88eae8e2296",
+  "zipPath": "../Auri-Extension/release/auri-extension-0.5.0-embedded.zip",
+  "metadataPath": "../Auri-Extension/release/auri-extension-0.5.0-embedded.json",
+  "sha256": "45f9dfe66d650899135e61b75ac42bf7acc1c178a20b55508d1e51f8599d51ab",
+  "metadataSha256": "22770c4b202f67e95a6b8742926af498ab1cbbf1fa1bd8ab3c431f3d7f79ec00",
   "publicKeySha256": "064580e7584b56038064cd5b4a11e1bfde8ddf403a06cc974d2d63c59b7e155b",
-  "version": "0.3.2",
+  "version": "0.5.0",
   "extensionId": "agefiaohfielfgadiagemnflekbboblp",
   "edgeExtensionId": "alnngjgmhiebpnjefjmhbhmhfpgoibnh",
   "edgeStoreUrl": "https://microsoftedge.microsoft.com/addons/detail/auri/alnngjgmhiebpnjefjmhbhmhfpgoibnh"

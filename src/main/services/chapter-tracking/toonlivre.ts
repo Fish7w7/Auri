@@ -49,6 +49,11 @@ export const toonLivre: ChapterSite = {
     // Uma obra acompanhada sem nenhum capítulo indica resposta parcial, não leitura em dia.
     if (!entries.length) throw new ChapterCheckError('incomplete')
     return entries.map((entry) => toPublishedChapter(seriesUrl, entry.number))
+  },
+
+  chapterFromPage(seriesUrl, label) {
+    const raw = label.trim()
+    return raw ? toPublishedChapter(seriesUrl, raw) : null
   }
 }
 

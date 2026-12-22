@@ -4,7 +4,8 @@ import type { SourceService } from '../services/source-service'
 import type { ProgressService } from '../services/progress-service'
 import type { WorkResolutionService } from '../services/work-resolution-service'
 import type { WorkContextService } from '../services/work-context-service'
-import type { ProtocolHandlerMap } from './protocol-dispatcher'
+import type { ChapterTrackingService } from '../services/chapter-tracking/chapter-tracking-service'
+import type { ProtocolHandler, ProtocolHandlerMap } from './protocol-dispatcher'
 import { ProtocolHandlerError } from './protocol-dispatcher'
 import type { DesktopCommandService } from '../services/desktop-command-service'
 import type { Source } from '@shared/types/domain'
@@ -20,6 +21,8 @@ export interface ProtocolHandlerDependencies {
   sources: SourceService
   progress: ProgressService
   desktop: DesktopCommandService
+  /** Sem ele, o Desktop não anuncia `chapters.report`. */
+  chapters?: ChapterTrackingService
   onSourceAdded?(): void
 }
 
@@ -39,8 +42,13 @@ export function createProtocolHandlers(dependencies: ProtocolHandlerDependencies
       dependencies.desktop.notifyWorkChanged({ workId: params.workId, kind: 'source' })
       return { source: sourceSummary(source) }
     },
-    'progress.update': (params) => { updateProgress(dependencies, params); return { updated: true } }
+    'progress.update': (params) => { updateProgress(dependencies, params); return { updated: true } },
+    ...(dependencies.chapters ? { 'chapters.report': reportChapters(dependencies.chapters) } : {})
   }
+}
+
+function reportChapters(chapters: ChapterTrackingService): ProtocolHandler<'chapters.report'> {
+  return (params) => chapters.reportFromPage(params)
 }
 
 function addSource(service: SourceService, params: SourceAddParams): Source {

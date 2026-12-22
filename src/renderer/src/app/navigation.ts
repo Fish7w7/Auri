@@ -14,7 +14,7 @@ import {
 
 export type AppRoute =
   | { page: 'home' }
-  | { page: 'library'; status?: UserStatus; favorite?: boolean; sort?: LibrarySort; pendingChapters?: 1 | 5; view?: 'sources' }
+  | { page: 'library'; status?: UserStatus; favorite?: boolean; sort?: LibrarySort; pendingChapters?: 1 | 5; notice?: string; view?: 'sources' }
   | { page: 'trash' }
   | { page: 'statistics' }
   | { page: 'settings'; section?: 'updates' | 'browser-extension' | 'backup-data' | 'first-steps' }
@@ -28,6 +28,7 @@ export function parseRoute(hash = window.location.hash): AppRoute {
     if (path[1] === 'status' && path[2]) return { page: 'library', status: path[2] as UserStatus }
     if (path[1] === 'favorites') return { page: 'library', favorite: true }
     if (path[1] === 'sort' && path[2]) return { page: 'library', sort: path[2] as LibrarySort }
+    if (path[1] === 'aviso' && path[2] && /^[a-z0-9]{1,40}$/.test(path[2])) return { page: 'library', notice: path[2] }
     if (path[1] === 'chapters' && (path[2] === '1' || path[2] === '5')) return { page: 'library', pendingChapters: Number(path[2]) as 1 | 5 }
     return { page: 'library' }
   }

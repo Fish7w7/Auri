@@ -20,6 +20,11 @@ export interface ChapterSite {
   readsPages: boolean
   /** Ausente quando o site não autoriza consultas por outros aplicativos. */
   listChapters?(seriesUrl: string, request: JsonRequest): Promise<PublishedChapter[]>
+  /**
+   * Converte um capítulo da lista que a pessoa viu na página da obra (enviada pela extensão).
+   * Ausente quando o site não aceita essa atualização.
+   */
+  chapterFromPage?(seriesUrl: string, label: string): PublishedChapter | null
 }
 
 const REQUEST_LIMITS = { maxBytes: 4 * 1024 * 1024, timeoutMs: 15_000, accept: 'application/json' }

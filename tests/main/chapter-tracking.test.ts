@@ -7,6 +7,8 @@ import { createMigrations } from '@main/database/migrations'
 import { MigrationRunner } from '@main/database/migrations/migration-runner'
 import { WorkResolutionRepository } from '@main/database/repositories/work-resolution-repository'
 import { createProtocolHandlers } from '@main/protocol/protocol-handlers'
+import { ProtocolDispatcher } from '@main/protocol/protocol-dispatcher'
+import { createRequest } from '@auri/protocol'
 import { WorkResolutionService } from '@main/services/work-resolution-service'
 import type { PageTransport, PageTransportResponse } from '@main/services/url-metadata/types'
 import { DomainError } from '@shared/errors/domain-error'
@@ -151,6 +153,63 @@ describe('verificação de capítulos', () => {
     fixture.services.progress.updateProgress({ workId: work.id, chapterLabel: '46' })
     expect(pendingOf(work.id)).toEqual({ kind: 'up_to_date', unnumbered: 0 })
     expect(site.requests).toHaveLength(1)
+  })
+
+  describe('lista enviada pela extensão (chapters.report)', () => {
+    const dispatcherFor = () => {
+      let dispatcher!: ProtocolDispatcher
+      dispatcher = new ProtocolDispatcher(createProtocolHandlers({
+        appVersion: '1.17.0',
+        resolution: new WorkResolutionService(new WorkResolutionRepository(fixture.db), fixture.services.sourceIdentity, fixture.services.workEquivalence),
+        workContext: fixture.services.workContext,
+        progress: fixture.services.progress, works: fixture.services.works, sources: fixture.services.sources,
+        desktop: { notifyWorkChanged() {} } as never, chapters: fixture.services.chapters
+      }, () => dispatcher.capabilities), new TestLogger())
+      return dispatcher
+    }
+    const report = (dispatcher: ProtocolDispatcher, params: { workId: string; pageUrl: string; chapters: string[] }) =>
+      dispatcher.dispatch(createRequest('report', 'chapters.report', params))
+
+    it('salva a lista de uma obra que exige conta, sem consultar o site, e conta a partir do progresso', async () => {
+      const { work } = addWork('lendario-filho-mais-novo-da-casa-do-marques', { chapter: '134' })
+      site.replies.set('lendario-filho-mais-novo-da-casa-do-marques', 403)
+      await fixture.services.chapters.runCheck()
+      expect(tracking()[work.id]).toMatchObject({ pending: null, failure: { reason: 'blocked' } })
+      const dispatcher = dispatcherFor()
+      expect(dispatcher.capabilities).toContain('chapters.report')
+      const before = site.requests.length
+      await expect(report(dispatcher, {
+        workId: work.id, pageUrl: 'https://toonlivre.net/lendario-filho-mais-novo-da-casa-do-marques',
+        chapters: [...range(1, 140), '140', '135.5', 'Especial']
+      })).resolves.toMatchObject({ ok: true, result: { availableChapters: 142, pendingChapters: 7 } })
+      expect(site.requests).toHaveLength(before)
+      expect(tracking()[work.id]).toMatchObject({ failure: null, checkedAt: expect.any(String), pending: { kind: 'pending', count: 7, atLeast: true, next: { label: '135', url: 'https://toonlivre.net/lendario-filho-mais-novo-da-casa-do-marques/135' } } })
+      expect(library({ pendingChapters: 5 })).toEqual(['lendario-filho-mais-novo-da-casa-do-marques'])
+    })
+
+    it('marca como novos só os capítulos que chegaram depois da última lista', async () => {
+      const { work } = addWork('obra', { chapter: '40' })
+      site.replies.set('obra', range(1, 42))
+      await fixture.services.chapters.runCheck()
+      expect(tracking()[work.id].newChapters).toBe(0)
+      await report(dispatcherFor(), { workId: work.id, pageUrl: 'https://toonlivre.net/obra/41', chapters: range(1, 45) })
+      expect(tracking()[work.id]).toMatchObject({ newChapters: 3, pending: { count: 5 } })
+    })
+
+    it('recusa outra obra, outro site, a LycanToons e listas sem capítulos', async () => {
+      const { work } = addWork('obra', { chapter: '10' })
+      const lycan = addWork('lycan', { url: 'https://lycantoons.com/series/lycan' })
+      const missing = crypto.randomUUID()
+      const dispatcher = dispatcherFor()
+      const code = async (params: { workId: string; pageUrl: string; chapters: string[] }) => ((await report(dispatcher, params)) as { error?: { code: string } }).error?.code
+      expect(await code({ workId: work.id, pageUrl: 'https://toonlivre.net/outra-obra', chapters: ['11'] })).toBe('SOURCE_NOT_FOUND')
+      expect(await code({ workId: work.id, pageUrl: 'https://example.com/obra', chapters: ['11'] })).toBe('VALIDATION_ERROR')
+      expect(await code({ workId: lycan.work.id, pageUrl: 'https://lycantoons.com/series/lycan', chapters: ['11'] })).toBe('VALIDATION_ERROR')
+      expect(await code({ workId: missing, pageUrl: 'https://toonlivre.net/obra', chapters: ['11'] })).toBe('WORK_NOT_FOUND')
+      const empty = await dispatcher.dispatch({ protocolVersion: 1, kind: 'request', id: 'empty', method: 'chapters.report', params: { workId: work.id, pageUrl: 'https://toonlivre.net/obra', chapters: [] } })
+      expect(empty).toMatchObject({ ok: false, error: { code: 'INVALID_PARAMS' } })
+      expect(tracking()[work.id].checkedAt).toBeNull()
+    })
   })
 
   it('preserva o último resultado e a data depois de uma falha', async () => {

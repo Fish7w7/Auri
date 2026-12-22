@@ -53,6 +53,18 @@ describe('contagem curta de capítulos', () => {
   })
 })
 
+describe('aviso de capítulos novos', () => {
+  it('a rota do aviso guarda as obras do clique e ignora identificadores inválidos', async () => {
+    const { rememberChapterNotice, chapterNoticeWorkIds } = await import('@renderer/app/chapter-notices')
+    const id = rememberChapterNotice(['a', 'b', 'c', 'a'])
+    expect(parseRoute(`#/library/aviso/${id}`)).toEqual({ page: 'library', notice: id })
+    expect(chapterNoticeWorkIds(id)).toEqual(['a', 'b', 'c'])
+    expect(chapterNoticeWorkIds('desconhecido')).toBeNull()
+    expect(parseRoute('#/library/aviso/../x')).toEqual({ page: 'library' })
+    expect(getActiveLibraryFilterCount({ workIds: ['a'] })).toBe(1)
+  })
+})
+
 describe('capítulos nas telas', () => {
   const overview = { tracking: { obra: tracking() } }
 

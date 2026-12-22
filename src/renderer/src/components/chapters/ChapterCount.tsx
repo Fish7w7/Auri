@@ -7,12 +7,14 @@ export function ChapterCount({ workId, compact = false }: { workId: string; comp
   const label = chapterCountLabel(tracking)
   if (!tracking || !label || (compact && label.tone === 'muted')) return null
   const detail = describeChapterTracking(tracking).detail
-  return <span className={`chapter-count chapter-count--${label.tone}${label.stale ? ' is-stale' : ''}`} title={detail}>
-    {label.text}{label.stale && <span className="chapter-count__alert" aria-hidden="true">!</span>}
-    {label.stale && <span className="sr-only"> (a última verificação falhou)</span>}
-    {/* Nos cartões o selo fica na capa, onde não disputa espaço com a contagem. */}
+  return <>
+    <span className={`chapter-count chapter-count--${label.tone}${label.stale ? ' is-stale' : ''}`} title={detail}>
+      {label.text}{label.stale && <span className="chapter-count__alert" aria-hidden="true">!</span>}
+      {label.stale && <span className="sr-only"> (a última verificação falhou)</span>}
+    </span>
+    {/* Ao lado da contagem, fora do destaque; nos cartões o selo fica na capa. */}
     {!compact && tracking.newChapters > 0 && <NewChaptersBadge count={tracking.newChapters} />}
-  </span>
+  </>
 }
 
 /** Capítulos que chegaram desde a última vez que a obra foi aberta. */

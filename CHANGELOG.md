@@ -3,10 +3,12 @@
 ### Novidades
 
 - **Verificação automática de capítulos.** O Auri confere as obras do ToonLivre em segundo plano, uma vez por dia ou no intervalo escolhido em Configurações › Biblioteca e Home › Capítulos. Uma verificação manual de todas as obras conta como a do período.
-- **Aviso de capítulos novos.** Quando a verificação automática encontra capítulos novos, uma notificação do Windows mostra as obras. O clique abre a obra ou, com várias, a Biblioteca filtrada.
+- **Aviso de capítulos novos.** Quando a verificação automática encontra capítulos novos, uma notificação do Windows mostra as obras. O clique abre a obra ou, com várias, a Biblioteca só com as obras daquele aviso, com um chip para voltar à Biblioteca inteira.
 - **Selo “novo”.** Capas da Home e da grade, e a lista da Biblioteca, marcam quantos capítulos chegaram desde a última vez que você abriu a obra. Abrir os detalhes, **Continuar** ou **Ler do N** tira o selo.
+- **Capítulos pela extensão.** Na página de uma obra da ToonLivre, o botão **Enviar capítulos ao Auri** da extensão manda a lista publicada para o Auri. Funciona também em obras que a ToonLivre só mostra para quem tem conta, onde a verificação automática recebe “exige login”: basta estar logado no site. O Auri só aceita a página da fonte acompanhada daquela obra.
+- Inclui a Auri Extension Embedded **0.5.0** e um Native Host atualizado, com o Auri Protocol 0.3.0 (método `chapters.report`, ainda no protocolo 1).
 
-A LycanToons continua sem verificação automática. Esta versão mantém o schema **5**.
+A LycanToons continua sem verificação automática e sem o envio pela extensão. Esta versão mantém o schema **5**.
 
 # Auri 1.16.0 — Capítulos em dia
 

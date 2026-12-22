@@ -397,7 +397,8 @@ kbd { padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; col
 .chapter-new { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; color: var(--accent-foreground); background: var(--accent); font-size: .66rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; vertical-align: 1px; white-space: nowrap; }
 .work-card__open { position: relative; }
 .chapter-new--cover { position: absolute; top: 8px; left: 8px; margin: 0; padding: 3px 8px; box-shadow: 0 2px 8px rgb(0 0 0 / .45); font-size: .68rem; pointer-events: none; }
-.work-list-row__chapters { font-size: .76rem; }
+.work-list-row__chapters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .76rem; }
+.work-list-row__chapters .chapter-new { margin-left: 0; }
 .work-list-row__chapters .chapter-count--accumulated { padding: 3px 7px; border-radius: 6px; color: var(--accent-foreground); background: var(--accent); }
 .home-work-grid { display: grid; grid-template-columns: repeat(var(--home-columns), minmax(0, 190px)); gap: 20px; }
 .home-work-card { display: flex; flex-direction: column; }

@@ -24,6 +24,7 @@ import { dispatchDataChanged } from './data-changes'
 import { recordRecentWork } from '@shared/home-preferences'
 import { getActiveLibraryNavigationSnapshot } from './navigation-session'
 import { navigateToWork } from './navigation'
+import { rememberChapterNotice } from './chapter-notices'
 import type { WorkCommand } from '../lib/quick-search'
 
 const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [], firstSteps: null, chapterAutoCheck: true, chapterAutoCheckInterval: '24h', chapterNotifications: true }
@@ -88,11 +89,11 @@ function AppShell() {
       void loadSummary()
       dispatchDataChanged(change)
     })
-    // Clique no aviso de capítulos novos com várias obras: a Biblioteca com tudo o que há para ler.
-    const removeOpenChapterUpdates = window.auri.desktopCommands.onOpenChapterUpdates(() => {
+    // Clique no aviso de capítulos novos com várias obras: a Biblioteca só com as obras daquele aviso.
+    const removeOpenChapterUpdates = window.auri.desktopCommands.onOpenChapterUpdates(({ workIds }) => {
       setQuickSearchOpen(false)
       setWorkCommand(null)
-      navigate('/library/chapters/1')
+      navigate(`/library/aviso/${rememberChapterNotice(workIds)}`)
     })
     return () => { removeOpenWork(); removeOpenAddWork(); removeWorkChanged(); removeOpenChapterUpdates() }
   }, [loadSummary])
@@ -142,7 +143,7 @@ function AppShell() {
       <Sidebar route={route} summary={summary} compact={settings.sidebarCompact} onToggleCompact={() => void updateSettings({ sidebarCompact: !settings.sidebarCompact })} />
       <main className="app-content" id="main-content">
         {route.page === 'home' && <HomePage onInitialReady={introComplete ? undefined : markHomeReady} />}
-        {route.page === 'library' && (route.view === 'sources' ? <LibrarySourcesPage /> : <LibraryPage key={`${route.status ?? 'all'}:${route.favorite ?? false}:${route.sort ?? 'default'}:${route.pendingChapters ?? 0}`} initialStatus={route.status} initialFavorite={route.favorite} initialSort={route.sort} initialPendingChapters={route.pendingChapters} />)}
+        {route.page === 'library' && (route.view === 'sources' ? <LibrarySourcesPage /> : <LibraryPage key={`${route.status ?? 'all'}:${route.favorite ?? false}:${route.sort ?? 'default'}:${route.pendingChapters ?? 0}:${route.notice ?? ''}`} initialStatus={route.status} initialFavorite={route.favorite} initialSort={route.sort} initialPendingChapters={route.pendingChapters} initialNotice={route.notice} />)}
         {route.page === 'trash' && <TrashPage />}
         {route.page === 'settings' && <SettingsPage key={route.section ?? 'appearance'} initialSection={route.section} />}
         {route.page === 'collections' && <CollectionsPage collectionId={route.id} />}

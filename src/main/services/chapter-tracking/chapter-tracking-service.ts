@@ -7,6 +7,7 @@ import type { SourceRepository } from '../../database/repositories/source-reposi
 import type { WorkRepository } from '../../database/repositories/work-repository'
 import type { Logger } from '../../logging/logger'
 import { chapterAcknowledgeRequestSchema, chapterCheckRequestSchema } from '@shared/schemas/domain'
+import { DomainError } from '@shared/errors/domain-error'
 import { MemoryChapterAlertStore, type ChapterAlertStore } from './chapter-alert-store'
 import { parseDomainInput, utcNow, type Clock } from '../service-utils'
 import type { PageTransport } from '../url-metadata/types'
@@ -34,6 +35,10 @@ export interface ChapterTrackingOptions {
 }
 
 export type ChapterCheckEvent = { kind: 'started' | 'finished'; state: ChapterCheckState }
+
+/** Lista de capítulos vista na página da obra, enviada pela extensão quando a pessoa pede. */
+export interface PageChapterReport { workId: string; pageUrl: string; chapters: readonly string[] }
+export interface PageChapterReportResult { sourceId: string; availableChapters: number; pendingChapters: number | null }
 
 /** Obra com capítulos novos, para o aviso do sistema. */
 export interface NewChapterSummary { workId: string; title: string; newChapters: number }
@@ -121,6 +126,39 @@ export class ChapterTrackingService {
     if (!check?.chapters || check.seriesUrl !== tracked.seriesUrl) return
     const latest = latestChapterNumber(check.chapters)
     if (latest !== null) this.alerts.markSeen(tracked.source.id, latest)
+  }
+
+  /**
+   * Salva a lista que a pessoa viu na página da obra como uma verificação bem-sucedida da fonte. Vale só
+   * para a fonte que o Auri acompanha nessa obra e para sites que aceitam essa atualização; os endereços
+   * dos capítulos são montados aqui, a partir da fonte, e não vêm da página.
+   */
+  reportFromPage(report: PageChapterReport): PageChapterReportResult {
+    const work = this.works.findActiveById(report.workId)
+    if (!work) throw new DomainError('WORK_NOT_FOUND', 'Obra não encontrada.')
+    const pageUrl = URL.canParse(report.pageUrl) ? new URL(report.pageUrl) : null
+    const site = pageUrl && this.sites.find((candidate) => candidate.hosts.includes(pageUrl.hostname))
+    if (!pageUrl || !site?.chapterFromPage) throw new DomainError('INVALID_INPUT', 'Este site não aceita atualizar capítulos pela extensão.')
+    const tracked = this.selectSource(this.sources.listByWork(work.id))
+    if (!tracked || tracked.site !== site || tracked.seriesUrl !== site.seriesUrl(pageUrl)) {
+      throw new DomainError('SOURCE_NOT_FOUND', 'Esta página não é a fonte acompanhada desta obra.')
+    }
+    const chapters = new Map<string, PublishedChapter>()
+    for (const label of report.chapters) {
+      const chapter = site.chapterFromPage(tracked.seriesUrl, label)
+      if (chapter) chapters.set(chapter.number === null ? `label:${chapter.label}` : `number:${chapter.number}`, chapter)
+    }
+    if (!chapters.size) throw new DomainError('INVALID_INPUT', 'A página não trouxe capítulos reconhecíveis.')
+    const list = [...chapters.values()]
+    this.rememberBaseline(tracked.source.id, tracked.seriesUrl, list)
+    this.checks.saveSuccess(tracked.source.id, tracked.seriesUrl, list, this.clock())
+    this.logger.info('chapters', 'Lista de capítulos recebida pela extensão.', { event: 'chapters.page_report', site: site.name, total: list.length })
+    this.emit('finished')
+    return {
+      sourceId: tracked.source.id,
+      availableChapters: list.length,
+      pendingChapters: pendingChapterCount(this.track([work]).get(work.id))
+    }
   }
 
   /** Filtra e ordena uma lista já consultada usando os resultados salvos, sem acessar os sites. */

@@ -241,6 +241,8 @@ export const libraryQuerySchema = z.object({
   collectionIds: z.array(z.string().uuid()).optional(),
   /** Mínimo de capítulos pra ler confirmados pela última verificação. */
   pendingChapters: z.union([z.literal(1), z.literal(5)]).optional(),
+  /** Somente estas obras, como as de um aviso de capítulos novos. */
+  workIds: z.array(z.string().uuid()).max(500).optional(),
   sort: librarySortSchema.optional(),
   limit: z.number().int().min(1).max(100).optional()
 })

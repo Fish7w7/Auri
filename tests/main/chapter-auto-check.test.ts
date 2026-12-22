@@ -214,6 +214,22 @@ describe('verificação automática de capítulos', () => {
     expect(countNewChapters({ label: '8', number: 8 }, chapters, undefined)).toBe(0)
   })
 
+  it('a Biblioteca do aviso mostra exatamente as obras avisadas, mesmo depois de vistas', async () => {
+    const notified = ['nanotecnologia-marcial', 'casa-da-masmorra', 'provacao'].map((slug) => addWork(slug, '10'))
+    const others = ['a-espada-do-imperador', 'o-melhor-instrutor'].map((slug) => addWork(slug, '10'))
+    for (const slug of ['nanotecnologia-marcial', 'casa-da-masmorra', 'provacao', 'a-espada-do-imperador', 'o-melhor-instrutor']) site.chapters.set(slug, range(1, 20))
+    await chapters.runCheck()
+    const workIds = notified.map((work) => work.id)
+    const titles = (query: Record<string, unknown>) => fixture.services.library.queryWorks(query).map((work) => work.title).sort()
+    expect(titles({ pendingChapters: 1 })).toHaveLength(5)
+    expect(titles({ workIds })).toEqual(['casa-da-masmorra', 'nanotecnologia-marcial', 'provacao'])
+    expect(titles({ workIds, sort: 'pending_desc' })).toEqual(['casa-da-masmorra', 'nanotecnologia-marcial', 'provacao'])
+    expect(fixture.services.library.searchWorks({ query: 'casa', workIds }).map((work) => work.title)).toEqual(['casa-da-masmorra'])
+    for (const work of notified) chapters.acknowledge({ workId: work.id })
+    expect(titles({ workIds })).toHaveLength(3)
+    expect(titles({})).toHaveLength(notified.length + others.length)
+  })
+
   it('o texto do aviso nomeia até três obras', () => {
     const work = (title: string, newChapters: number) => ({ workId: title, title, newChapters })
     expect(describeNewChapters([work('Nano Machine', 1)])).toEqual({ title: 'Capítulo novo no Auri', body: 'Nano Machine (+1)' })

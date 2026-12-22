@@ -27,6 +27,7 @@ export function getActiveLibraryFilterCount(query: LibraryQuery): number {
     + Number(query.favorite === true)
     + Number(query.hasProgress !== undefined)
     + Number(query.pendingChapters !== undefined)
+    + Number(query.workIds !== undefined)
 }
 
 export function clearLibraryFilters(query: LibraryQuery): LibraryQuery {

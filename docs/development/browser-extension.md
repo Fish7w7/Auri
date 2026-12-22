@@ -2,7 +2,7 @@
 
 ## Desenvolvimento local
 
-Use Windows x64 e Node.js 22.12 ou mais recente. Além do checkout do Desktop, disponibilize os inputs oficiais da Auri Extension nos caminhos definidos em `build/browser-extension.config.json`. No layout padrão, `Auri/` e `Auri-Extension/` são diretórios irmãos, e o ZIP Embedded 0.3.2 e sua metadata ficam em `Auri-Extension/release/`.
+Use Windows x64 e Node.js 22.12 ou mais recente. Além do checkout do Desktop, disponibilize os inputs oficiais da Auri Extension nos caminhos definidos em `build/browser-extension.config.json`. No layout padrão, `Auri/` e `Auri-Extension/` são diretórios irmãos, e o ZIP Embedded 0.5.0 e sua metadata ficam em `Auri-Extension/release/`.
 
 Com os inputs disponíveis, na raiz do Desktop:
 
@@ -45,7 +45,7 @@ Se uma ação falhar, o guia permanece disponível e o toast identifica a etapa.
 
 ## Entrada e build reproduzível
 
-`build/browser-extension.config.json` define os caminhos, hashes SHA-256, versão, identidade Embedded, fingerprint público e URL pública da loja Edge. Os caminhos são relativos à raiz do Desktop. A entrada 0.3.2 é `../Auri-Extension/release/auri-extension-0.3.2-embedded.zip`, com metadata no `.json` de mesmo nome.
+`build/browser-extension.config.json` define os caminhos, hashes SHA-256, versão, identidade Embedded, fingerprint público e URL pública da loja Edge. Os caminhos são relativos à raiz do Desktop. A entrada 0.5.0 é `../Auri-Extension/release/auri-extension-0.5.0-embedded.zip`, com metadata no `.json` de mesmo nome.
 
 - ZIP SHA-256 `62f35b96e5d0a20073930e7fc9bf82d1f4a2ae82649bf332cf6d2202a344786d`.
 - Metadata SHA-256 `d5a6ca241f739a60b42e4463fcab104a43f085cf2c23da145e22b88eae8e2296`.

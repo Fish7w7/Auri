@@ -24,6 +24,7 @@ import { runLatestLibraryRequest } from '../lib/latest-library-request'
 import { acknowledgeLibraryNavigationContext, clearActiveLibraryNavigationSnapshot, peekLibraryNavigationContext, setActiveLibraryNavigationSnapshot } from '../app/navigation-session'
 import { closeLibraryFilters, dismissLibraryFiltersOnOutsidePointer, focusLibraryTarget, type LibraryFocusIntent } from '../lib/library-focus'
 import { WorkMergeDialog } from '../components/work/WorkMergeDialog'
+import { chapterNoticeWorkIds } from '../app/chapter-notices'
 
 const FILTER_PANEL_ID = 'library-filter-panel'
 
@@ -35,13 +36,13 @@ const SORT_LABELS: Record<LibrarySort, string> = {
   last_read_desc: 'Última leitura', last_read_asc: 'Mais tempo sem ler', title_asc: 'Título A–Z', title_desc: 'Título Z–A', created_desc: 'Adicionado recentemente', updated_desc: 'Atualizado recentemente', chapter_desc: 'Capítulo', rating_desc: 'Nota', user_status: 'Status pessoal', pending_desc: 'Mais capítulos pra ler'
 }
 
-export function LibraryPage({ initialStatus, initialFavorite, initialSort, initialPendingChapters, collection, onEditCollection, onDeleteCollection }: { initialStatus?: UserStatus; initialFavorite?: boolean; initialSort?: LibrarySort; initialPendingChapters?: 1 | 5; collection?: Collection; onEditCollection?(): void; onDeleteCollection?(): void }) {
+export function LibraryPage({ initialStatus, initialFavorite, initialSort, initialPendingChapters, initialNotice, collection, onEditCollection, onDeleteCollection }: { initialStatus?: UserStatus; initialFavorite?: boolean; initialSort?: LibrarySort; initialPendingChapters?: 1 | 5; initialNotice?: string; collection?: Collection; onEditCollection?(): void; onDeleteCollection?(): void }) {
   const { settings, summary, updateSettings, refreshData, openAddWork } = useAppContext()
   const { showToast } = useToast()
   const [restoredContext] = useState(() => peekLibraryNavigationContext(currentNavigationPath()))
   const [search, setSearch] = useState(() => restoredContext?.search ?? '')
   const debouncedSearch = useDebouncedValue(search)
-  const [query, setQuery] = useState<LibraryQuery>(() => restoredContext?.query ?? ({ userStatuses: initialStatus ? [initialStatus] : undefined, favorite: initialFavorite, pendingChapters: initialPendingChapters, sort: initialSort ?? settings.librarySort }))
+  const [query, setQuery] = useState<LibraryQuery>(() => restoredContext?.query ?? ({ userStatuses: initialStatus ? [initialStatus] : undefined, favorite: initialFavorite, pendingChapters: initialPendingChapters, workIds: initialNotice ? chapterNoticeWorkIds(initialNotice) ?? undefined : undefined, sort: initialSort ?? settings.librarySort }))
   const [works, setWorks] = useState<Work[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [updating, setUpdating] = useState(true)
@@ -75,6 +76,7 @@ export function LibraryPage({ initialStatus, initialFavorite, initialSort, initi
     favorite: query.favorite,
     hasProgress: query.hasProgress,
     pendingChapters: query.pendingChapters,
+    workIds: query.workIds,
     collectionId
   })
 
@@ -174,6 +176,7 @@ export function LibraryPage({ initialStatus, initialFavorite, initialSort, initi
     ...(query.publicationStatuses ?? []).map((value) => ({ key: `publication:${value ?? 'none'}`, label: value === null ? PUBLICATION_LABELS.none : PUBLICATION_LABELS[value], clear: () => setQuery((current) => ({ ...current, publicationStatuses: current.publicationStatuses?.filter((item) => item !== value) })) })),
     ...(query.favorite ? [{ key: 'favorite', label: 'Favoritos', clear: () => setQuery((current) => ({ ...current, favorite: undefined })) }] : []),
     ...(query.pendingChapters ? [{ key: 'chapters', label: `${query.pendingChapters}+ ${query.pendingChapters === 1 ? 'capítulo' : 'capítulos'} pra ler`, clear: () => setQuery((current) => ({ ...current, pendingChapters: undefined })) }] : []),
+    ...(query.workIds ? [{ key: 'notice', label: `Obras do aviso (${query.workIds.length})`, clear: () => setQuery((current) => ({ ...current, workIds: undefined })) }] : []),
     ...(query.hasProgress !== undefined ? [{ key: 'progress', label: query.hasProgress ? 'Com progresso' : 'Sem progresso', clear: () => setQuery((current) => ({ ...current, hasProgress: undefined })) }] : [])
   ]
   const hasFilters = chips.length > 0

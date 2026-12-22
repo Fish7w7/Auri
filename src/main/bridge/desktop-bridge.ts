@@ -23,6 +23,7 @@ export async function startDesktopBridge(options: DesktopBridgeOptions): Promise
     sources: options.context.services.sources,
     progress: options.context.services.progress,
     desktop: options.desktop,
+    chapters: options.context.services.chapters,
     onSourceAdded: () => options.context.services.firstSteps.recordLibraryChange()
   }, () => dispatcher.capabilities)
   dispatcher = new ProtocolDispatcher(handlers, options.context.logger, DESKTOP_PROTOCOL_FEATURES)
