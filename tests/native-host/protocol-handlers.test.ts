@@ -124,18 +124,40 @@ describe('handlers do Desktop Bridge', () => {
     expect(desktop.openAddWork).not.toHaveBeenCalled()
   })
 
-  it('progress.update associa Source explícita/URL e recusa regressão ou salto sem alterar', async () => {
+  it('progress.update associa Source explícita/URL e recusa regressão sem alterar', async () => {
     const { fixture, desktop, dispatcher } = setup(); const work = createMinimalWork(fixture, 'Obra', '10')
     const source = fixture.services.sources.createSource({ workId: work.id, seriesUrl: 'https://reader.example/series/a' })
     await expect(dispatcher.dispatch(createRequest('normal', 'progress.update', { workId: work.id, chapter: { value: '11', numericValue: 11 }, sourceId: source.id }))).resolves.toMatchObject({ ok: true })
     expect(fixture.repositories.sources.findById(source.id)?.lastUsedAt).not.toBeNull()
     await expect(dispatcher.dispatch(createRequest('url', 'progress.update', { workId: work.id, chapter: { value: '12' }, pageUrl: 'https://reader.example/series/a/' }))).resolves.toMatchObject({ ok: true })
     await expect(dispatcher.dispatch(createRequest('regression', 'progress.update', { workId: work.id, chapter: { value: '2' } }))).resolves.toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
-    await expect(dispatcher.dispatch(createRequest('jump', 'progress.update', { workId: work.id, chapter: { value: '100' } }))).resolves.toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
     expect(fixture.services.progress.getProgress({ workId: work.id }).chapter?.label).toBe('12')
     expect(desktop.notifyWorkChanged).toHaveBeenCalledTimes(2)
     expect(desktop.notifyWorkChanged).toHaveBeenNthCalledWith(1, { workId: work.id, kind: 'progress' })
     expect(desktop.notifyWorkChanged).toHaveBeenNthCalledWith(2, { workId: work.id, kind: 'progress' })
+  })
+
+  it('progress.update aplica salto grande pedido na extensão e permite desfazer', async () => {
+    const { fixture, desktop, dispatcher } = setup()
+    const work = createMinimalWork(fixture, 'O Conto do Erudito', '196')
+    const source = fixture.services.sources.createSource({ workId: work.id, seriesUrl: 'https://toonlivre.net/o-conto-do-erudito' })
+
+    await expect(dispatcher.dispatch(createRequest('jump', 'progress.update', {
+      workId: work.id,
+      chapter: { value: '230', numericValue: 230 },
+      sourceId: source.id,
+      pageUrl: 'https://toonlivre.net/o-conto-do-erudito/230'
+    }))).resolves.toMatchObject({ ok: true, result: { updated: true } })
+
+    expect(fixture.services.progress.getProgress({ workId: work.id }).chapter?.label).toBe('230')
+    expect(fixture.repositories.sources.findById(source.id)?.lastReadUrl).toBe('https://toonlivre.net/o-conto-do-erudito/230')
+    expect(desktop.notifyWorkChanged).toHaveBeenCalledExactlyOnceWith({ workId: work.id, kind: 'progress' })
+
+    const [event, ...older] = fixture.services.progress.listHistory({ workId: work.id })
+    expect(event).toMatchObject({ oldChapter: { label: '196' }, newChapter: { label: '230' } })
+    expect(older.filter((item) => item.newChapter?.label === '230')).toHaveLength(0)
+    fixture.services.progress.undoProgressChange({ historyId: event.id })
+    expect(fixture.services.progress.getProgress({ workId: work.id }).chapter?.label).toBe('196')
   })
 
   it('progress.update persiste a URL real somente para a Source vinculada', async () => {

@@ -20,6 +20,10 @@ Durante a criação, IDs externos iguais e aliases exatos são sinais fortes. T�
 
 O `PROTOCOL_VERSION` continua 1. A mudança é aditiva, portanto a Extension 0.2 continua usando os métodos anteriores e ignora a capability nova. O Native Host apenas transporta a nova mensagem pelo framing e autenticação existentes.
 
+## Atualização de progresso
+
+`progress.update` vem sempre de um clique em um botão que já mostra o capítulo salvo e o novo. Por isso, um avanço acima do limite de salto grande é aplicado sem segunda confirmação, com histórico e **Desfazer** no Desktop. Uma atualização que reduziria o progresso é recusada com `CONFLICT`, sem alterar o banco. Dentro do aplicativo, os dois casos continuam pedindo confirmação.
+
 ## Native Host
 
 `AuriNativeHost.exe` é um executável Windows standalone gerado por `npm run build:native-host` com Node SEA. Ele implementa somente o transporte entre o Native Messaging do navegador e o Named Pipe autenticado do Desktop: não acessa banco, repositórios nem serviços da aplicação.

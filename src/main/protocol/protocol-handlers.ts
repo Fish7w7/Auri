@@ -58,11 +58,15 @@ function addSource(service: SourceService, params: SourceAddParams): Source {
 function updateProgress(dependencies: ProtocolHandlerDependencies, params: ProgressUpdateParams): void {
   const sourceId = params.sourceId ?? (params.pageUrl ? dependencies.resolution.inferSource(params.workId, params.pageUrl)?.id : undefined)
   const lastReadUrl = resolveSafeLastReadUrl(dependencies.workContext, params, sourceId)
-  const result = dependencies.progress.updateProgressFromLinkedPage(
-    { workId: params.workId, chapterLabel: params.chapter.value, sourceId: sourceId ?? null },
+  const update = (confirmSuspicious: boolean) => dependencies.progress.updateProgressFromLinkedPage(
+    { workId: params.workId, chapterLabel: params.chapter.value, sourceId: sourceId ?? null, confirmSuspicious },
     lastReadUrl
   )
-  if (!result.applied && result.requiresConfirmation) throw new ProtocolHandlerError({ code: 'CONFLICT', message: result.reason === 'regression' ? 'A atualização reduziria o progresso atual.' : 'A atualização representa um salto grande e precisa de confirmação no Auri.' })
+  let result = update(false)
+  // O botão da extensão já mostra o capítulo salvo e o novo: o clique vale como confirmação do salto.
+  // Reduzir o progresso continua recusado.
+  if (!result.applied && result.reason === 'large_jump') result = update(true)
+  if (!result.applied) throw new ProtocolHandlerError({ code: 'CONFLICT', message: 'A atualização reduziria o progresso atual.' })
   dependencies.desktop.notifyWorkChanged({ workId: params.workId, kind: 'progress' })
 }
 
