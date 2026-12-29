@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { PublishedChapter } from '@shared/chapter-tracking'
 import { normalizeChapterInput } from '@shared/utils/normalize-chapter'
-import { ChapterCheckError, type ChapterSite, type JsonRequest } from './chapter-site'
+import { ChapterCheckError, type ChapterSite, type JsonRequest, type SeriesDetails } from './chapter-site'
 
 const ORIGIN = 'https://toonlivre.net'
 const PAGE_SIZE = 100
@@ -24,6 +24,21 @@ const pageSchema = z.object({
   chapters: z.array(chapterSchema),
   pagination: z.object({ totalItems: z.number().int().nonnegative(), hasNextPage: z.boolean() })
 })
+const textList = z.array(z.string().trim().max(120)).max(60).catch([]).transform((items) => [...new Set(items.filter(Boolean))])
+const optionalText = (max: number) => z.string().trim().max(max).nullable().catch(null).default(null).transform((value) => value || null)
+const detailsSchema = z.object({
+  title: z.string().min(1),
+  genres: textList.default([]),
+  authors: textList.default([]),
+  artists: textList.default([]),
+  description: optionalText(20_000),
+  alternativeTitle: optionalText(300),
+  status: optionalText(40),
+  releaseYear: z.coerce.string().regex(/^(?:19|20)\d{2}$/).nullable().catch(null).default(null)
+})
+const PUBLICATION_STATUS: Record<string, SeriesDetails['publicationStatus']> = {
+  ongoing: 'ongoing', completed: 'completed', hiatus: 'hiatus', cancelled: 'cancelled', canceled: 'cancelled', dropped: 'cancelled'
+}
 type ApiChapter = z.infer<typeof chapterSchema>
 
 /**
@@ -49,6 +64,16 @@ export const toonLivre: ChapterSite = {
     // Uma obra acompanhada sem nenhum capítulo indica resposta parcial, não leitura em dia.
     if (!entries.length) throw new ChapterCheckError('incomplete')
     return entries.map((entry) => toPublishedChapter(seriesUrl, entry.number))
+  },
+
+  async seriesDetails(seriesUrl, request) {
+    const slug = new URL(seriesUrl).pathname.slice(1)
+    const details = parse(detailsSchema, await request(`${ORIGIN}/api/manga-by-slug/${slug}`))
+    return {
+      genres: details.genres, authors: details.authors, artists: details.artists, description: details.description,
+      alternativeTitle: details.alternativeTitle, startYear: details.releaseYear,
+      publicationStatus: PUBLICATION_STATUS[details.status?.toLocaleLowerCase('en-US') ?? ''] ?? null
+    }
   },
 
   chapterFromPage(seriesUrl, label) {
@@ -78,7 +103,7 @@ function toPublishedChapter(seriesUrl: string, raw: string): PublishedChapter {
   return { label, number, url: `${seriesUrl}/${encodeURIComponent(segment)}` }
 }
 
-function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+function parse<T>(schema: z.ZodType<T, unknown>, value: unknown): T {
   const result = schema.safeParse(value)
   if (!result.success) throw new ChapterCheckError('unreadable')
   return result.data

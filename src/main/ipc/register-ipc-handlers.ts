@@ -5,6 +5,7 @@ import { APP_BRAND } from '@shared/constants/app-branding'
 import { DomainError, type ApiResult } from '@shared/errors/domain-error'
 import type { Logger } from '../logging/logger'
 import type { ChapterTrackingService } from '../services/chapter-tracking/chapter-tracking-service'
+import type { WorkEnrichmentService } from '../services/enrichment/work-enrichment-service'
 import type { SeriesPageService } from '../services/series-page/series-page-service'
 import type { LibraryService } from '../services/library-service'
 import type { ProgressService } from '../services/progress-service'
@@ -33,6 +34,7 @@ export interface IpcServices {
   sources: SourceService
   library: LibraryService
   chapters: ChapterTrackingService
+  enrichment: WorkEnrichmentService
   seriesPages: SeriesPageService
   settings: SettingsService
   firstSteps: FirstStepsService
@@ -205,6 +207,11 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
     [IPC_CHANNELS.chapters.check, (request) => services.chapters.startCheck(request)],
     [IPC_CHANNELS.chapters.checkState, () => services.chapters.getState()],
     [IPC_CHANNELS.chapters.acknowledge, (request) => services.chapters.acknowledge(request)],
+    [IPC_CHANNELS.enrichment.summary, () => services.enrichment.summary()],
+    [IPC_CHANNELS.enrichment.start, () => services.enrichment.start()],
+    [IPC_CHANNELS.enrichment.state, () => services.enrichment.getState()],
+    [IPC_CHANNELS.enrichment.cancel, () => services.enrichment.cancel()],
+    [IPC_CHANNELS.enrichment.apply, (request) => services.enrichment.apply(request)],
     [IPC_CHANNELS.settings.get, () => services.settings.getSettings()],
     [IPC_CHANNELS.settings.update, (request) => services.settings.updateSettings(request)],
     [IPC_CHANNELS.settings.getFirstSteps, () => services.firstSteps.getProgress()],

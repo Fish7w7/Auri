@@ -25,7 +25,7 @@ describe('mapper do AniList', () => {
     expect(mapped.canonicalUrl).toBe('https://anilist.co/manga/42')
     expect(mapped.aliases.map((item) => item.name)).toEqual(['나노마신', 'Nano Mashin'])
     expect(mapped.creators).toEqual([{ name: 'Han Joong Wue', role: 'author' }, { name: 'Geum Gang Bul Gae', role: 'artist' }])
-    expect(mapped.genres).toEqual(['Action', 'Fantasy'])
+    expect(mapped.genres).toEqual(['Ação', 'Fantasia'])
   })
   it('sanitiza HTML externo e rejeita formatos sem equivalência', () => {
     expect(sanitizeExternalDescription('<script>x</script><b>Texto</b> &amp; valor')).toBe('xTexto & valor')

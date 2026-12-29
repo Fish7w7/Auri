@@ -5,6 +5,7 @@ export const CHAPTER_FAILURE_LABELS: Record<ChapterCheckFailure, string> = {
   timeout: 'o site demorou demais para responder',
   blocked: 'o site bloqueou a consulta',
   login_required: 'a fonte só mostra a lista desta obra para contas cadastradas',
+  restricted: 'o site restringiu esta obra e não a mostra ao público',
   rate_limited: 'o site limitou as consultas; tente mais tarde',
   not_found: 'a obra não foi encontrada no endereço salvo',
   site_error: 'o site não respondeu corretamente',

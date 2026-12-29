@@ -10,7 +10,7 @@ export interface PublishedChapter {
 }
 
 export const CHAPTER_CHECK_FAILURES = [
-  'offline', 'timeout', 'blocked', 'login_required', 'rate_limited',
+  'offline', 'timeout', 'blocked', 'login_required', 'restricted', 'rate_limited',
   'not_found', 'site_error', 'unreadable', 'incomplete'
 ] as const
 export type ChapterCheckFailure = (typeof CHAPTER_CHECK_FAILURES)[number]

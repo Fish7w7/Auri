@@ -26,6 +26,7 @@ import { WorkContextService } from '@main/services/work-context-service'
 import { WorkEquivalenceService } from '@main/services/work-equivalence-service'
 import { WorkResolutionRepository } from '@main/database/repositories/work-resolution-repository'
 import { WorkMergeService } from '@main/services/work-merge-service'
+import { WorkEnrichmentService } from '@main/services/enrichment/work-enrichment-service'
 import { appSettingsSchema } from '@shared/schemas/settings'
 
 const offlineTransport: PageTransport = {
@@ -71,6 +72,7 @@ export function createDomainFixture(databasePath = ':memory:', chapterTransport:
   )
   const services = {
     chapters,
+    enrichment: new WorkEnrichmentService(db, repositories, chapters, chapterTransport, new TestLogger(), { clock, requestIntervalMs: 0 }),
     sourceIdentity,
     workContext,
     workEquivalence,

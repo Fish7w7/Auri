@@ -120,6 +120,13 @@ export const IPC_CHANNELS = {
     checkState: 'auri:chapters:check-state',
     acknowledge: 'auri:chapters:acknowledge'
   },
+  enrichment: {
+    summary: 'auri:enrichment:summary',
+    start: 'auri:enrichment:start',
+    state: 'auri:enrichment:state',
+    cancel: 'auri:enrichment:cancel',
+    apply: 'auri:enrichment:apply'
+  },
   settings: {
     getFirstSteps: 'auri:settings:first-steps',
     dismissFirstSteps: 'auri:settings:dismiss-first-steps',

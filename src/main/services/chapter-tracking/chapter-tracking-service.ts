@@ -28,6 +28,9 @@ const MAX_CONSECUTIVE_TRANSIENT_FAILURES = 3
 interface TrackedSource { source: Source; site: ChapterSite; seriesUrl: string }
 interface CheckItem extends TrackedSource { work: Work }
 
+/** Página da obra numa fonte que também publica gêneros e sinopse. */
+export interface SeriesSource { site: ChapterSite; seriesUrl: string; name: string }
+
 export interface ChapterTrackingOptions {
   sites?: readonly ChapterSite[]
   clock?: Clock
@@ -176,6 +179,17 @@ export class ChapterTrackingService {
     if (!check?.chapters || check.seriesUrl !== tracked.seriesUrl) return null
     return check.chapters.reduce<PublishedChapter | null>((next, candidate) =>
       candidate.number !== null && candidate.number > current && (next?.number == null || candidate.number < next.number) ? candidate : next, null)
+  }
+
+  /** Por obra, a fonte de onde dá para ler gêneros e sinopse. A preferida vem primeiro. */
+  detailSources(): Map<string, SeriesSource> {
+    const result = new Map<string, SeriesSource>()
+    for (const [workId, sources] of this.groupSources()) {
+      const tracked = [...sources].sort((left, right) => Number(right.isPreferred) - Number(left.isPreferred))
+        .map((source) => this.resolve(source)).find((item) => item?.site.seriesDetails)
+      if (tracked) result.set(workId, { site: tracked.site, seriesUrl: tracked.seriesUrl, name: sourceName(tracked.source, tracked.site) })
+    }
+    return result
   }
 
   /** Filtra e ordena uma lista já consultada usando os resultados salvos, sem acessar os sites. */

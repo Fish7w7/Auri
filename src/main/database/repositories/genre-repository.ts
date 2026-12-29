@@ -55,5 +55,12 @@ export class GenreRepository {
 
   detachAllFromWork(workId: string): void { this.db.prepare('DELETE FROM work_genres WHERE work_id = ?').run(workId) }
 
+  /** Leva as obras de um gênero para outro e apaga o que sobrou. */
+  mergeInto(sourceId: string, targetId: string): void {
+    this.db.prepare('INSERT OR IGNORE INTO work_genres (work_id, genre_id) SELECT work_id, ? FROM work_genres WHERE genre_id = ?').run(targetId, sourceId)
+    this.db.prepare('DELETE FROM work_genres WHERE genre_id = ?').run(sourceId)
+    this.db.prepare('DELETE FROM genres WHERE id = ?').run(sourceId)
+  }
+
   private map(row: GenreRow): Genre { return { id: row.id, name: row.name, normalizedName: row.normalized_name } }
 }

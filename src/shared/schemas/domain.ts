@@ -253,6 +253,7 @@ export const searchLibrarySchema = libraryQuerySchema.omit({ search: true }).ext
   recentWorkIds: z.array(z.string().min(1).max(128)).max(20).default([])
 })
 
+export const enrichmentApplySchema = z.object({ workIds: z.array(z.string().uuid()).min(1).max(5_000) }).strict()
 export const chapterCheckRequestSchema = z.object({ workId: z.string().uuid().optional() }).strict()
 export const chapterAcknowledgeRequestSchema = z.object({ workId: z.string().uuid() }).strict()
 export const seriesPagesRequestSchema = z.object({ workId: z.string().uuid(), resolve: z.boolean().optional() }).strict()

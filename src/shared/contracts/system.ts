@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { BrowserExtensionApi } from './browser-extension'
 import type { DomainApi } from './domain'
 import type { SettingsApi } from './settings'
+import type { EnrichmentApi } from '../enrichment'
 import type { MetadataApi } from './metadata'
 import type { CoverApi } from './covers'
 import type { DataManagementApi } from './settings'
@@ -64,7 +65,7 @@ export interface SystemDiagnostics {
   integrity: LibraryIntegrityResult | null
 }
 
-export interface AuriApi extends DomainApi, SettingsApi, MetadataApi, CoverApi, DataManagementApi, UpdatesApi, UrlMetadataApi, DesktopCommandsApi {
+export interface AuriApi extends DomainApi, SettingsApi, MetadataApi, EnrichmentApi, CoverApi, DataManagementApi, UpdatesApi, UrlMetadataApi, DesktopCommandsApi {
   browserExtension: BrowserExtensionApi
   system: {
     getStatus(): Promise<SystemStatus>

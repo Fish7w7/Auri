@@ -1,5 +1,6 @@
 import type { MediaType, PublicationStatus } from '@shared/types/domain'
 import type { MetadataAlias, MetadataCreator, MetadataSearchResult, MetadataWork } from '@shared/contracts'
+import { portugueseGenres } from '@shared/genres'
 import { normalizeSearchText } from '@shared/utils/normalize-search-text'
 import type { AniListDetailedMedia, AniListMedia } from './schemas'
 
@@ -79,6 +80,6 @@ export function mapAniListDetails(media: AniListDetailedMedia): MetadataWork | n
     aliases: aliasesFor(media, title), description: sanitizeExternalDescription(media.description),
     mediaType: mapAniListMediaType(media.format, media.countryOfOrigin), publicationStatus: mapAniListPublicationStatus(media.status),
     countryCode: media.countryOfOrigin, startDate: fuzzyDate(media.startDate), endDate: fuzzyDate(media.endDate),
-    creators: creatorsFor(media), genres: [...new Set(media.genres.map((genre) => genre.trim()).filter(Boolean))],
+    creators: creatorsFor(media), genres: portugueseGenres(media.genres),
     coverUrl: safeUrl(media.coverImage?.extraLarge ?? media.coverImage?.large), canonicalUrl: safeUrl(media.siteUrl) }
 }

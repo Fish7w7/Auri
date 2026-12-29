@@ -15,7 +15,7 @@ import { DomainError } from '@shared/errors/domain-error'
 import { createDomainFixture } from '../fixtures/domain-fixture'
 import { TestLogger } from '../fixtures/test-logger'
 
-type Reply = string[] | number | 'offline' | 'timeout'
+type Reply = string[] | number | 'offline' | 'timeout' | 'restricted'
 
 class ToonLivreStub implements PageTransport {
   readonly replies = new Map<string, Reply>()
@@ -38,9 +38,9 @@ class ToonLivreStub implements PageTransport {
     if (reply === 'timeout') throw new DomainError('URL_FETCH_TIMEOUT', 'x')
     const body = Array.isArray(reply)
       ? { id: slug, chapters: reply.map((number) => ({ id: number, number })), totalChapters: reply.length }
-      : { error: 'falha' }
+      : reply === 'restricted' ? { error: 'x', requiresAdmin: true } : { error: 'falha' }
     return {
-      statusCode: Array.isArray(reply) ? 200 : reply,
+      statusCode: Array.isArray(reply) ? 200 : reply === 'restricted' ? 403 : reply,
       headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify(body))
     }
   }
@@ -70,6 +70,15 @@ describe('verificação de capítulos', () => {
   const tracking = () => overview().tracking
   const pendingOf = (workId: string) => tracking()[workId]?.pending
   const library = (query: Record<string, unknown> = {}) => fixture.services.library.queryWorks(query).map(({ title }) => title)
+
+  it('uma obra restrita pelo site não interrompe a verificação das outras', async () => {
+    const works = Array.from({ length: 10 }, (_, index) => addWork(`obra-${index}`, { chapter: '1' }).work)
+    works.forEach((_, index) => site.replies.set(`obra-${index}`, index === 2 ? 'restricted' : ['1', '2']))
+    await fixture.services.chapters.runCheck()
+    expect(site.requests).toHaveLength(10)
+    expect(overview().failures).toMatchObject([{ workId: works[2].id, reason: 'restricted' }])
+    expect(works.filter((work) => pendingOf(work.id)?.kind === 'pending')).toHaveLength(9)
+  })
 
   it('indica o próximo capítulo publicado da mesma fonte, sem consultar o site', async () => {
     const { work } = addWork('obra', { chapter: '10' })

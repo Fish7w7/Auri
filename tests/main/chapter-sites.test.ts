@@ -75,6 +75,7 @@ describe('adaptador do ToonLivre', () => {
     ['redirecionamento', () => html(302), 'blocked'],
     ['login obrigatório', () => json({ error: 'login' }, 401), 'login_required'],
     ['obra só para cadastrados (resposta real do ToonLivre)', () => json({ error: 'Esta obra está disponível apenas para usuários cadastrados.', requiresAuth: true }, 403), 'login_required'],
+    ['obra restrita a administradores (resposta real do ToonLivre)', () => json({ error: 'Esta obra está disponível apenas para administradores.', requiresAdmin: true }, 403), 'restricted'],
     ['recusa sem indicar login', () => json({ error: 'Acesso negado' }, 403), 'blocked'],
     ['obra inexistente', () => json({ error: 'Manga não encontrado' }, 404), 'not_found'],
     ['limite de consultas', () => json({}, 429), 'rate_limited'],

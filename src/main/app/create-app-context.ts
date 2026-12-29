@@ -46,6 +46,7 @@ import { SafePageFetcher } from '../services/url-metadata/safe-page-fetcher'
 import type { PageTransport } from '../services/url-metadata/types'
 import { ChapterTrackingService } from '../services/chapter-tracking/chapter-tracking-service'
 import { FileChapterAlertStore, type ChapterAlertStore } from '../services/chapter-tracking/chapter-alert-store'
+import { WorkEnrichmentService } from '../services/enrichment/work-enrichment-service'
 import { SeriesPageService } from '../services/series-page/series-page-service'
 import { SeriesPageRepository } from '../database/repositories/series-page-repository'
 import { UrlMetadataService } from '../services/url-metadata/url-metadata-service'
@@ -75,6 +76,7 @@ export interface AppContext {
     chapters: ChapterTrackingService
     chapterAlerts: ChapterAlertStore
     seriesPages: SeriesPageService
+    enrichment: WorkEnrichmentService
     settings: SettingsService
     firstSteps: FirstStepsService
     details: WorkDetailsService
@@ -193,14 +195,19 @@ export async function createAppContext(app: App, options: CreateAppContextOption
       overrides: overridesRepository
     }, sourceIdentity, settings, backups)
     const chapterAlerts = new FileChapterAlertStore(join(paths.root, 'data', 'chapter-alerts.json'), logger)
+    const chapterTransport = options.chapterTransport ?? new ElectronPageTransport()
     const chapters = new ChapterTrackingService(
       worksRepository,
       sourcesRepository,
       new ChapterCheckRepository(database.db),
-      options.chapterTransport ?? new ElectronPageTransport(),
+      chapterTransport,
       logger,
       { alerts: chapterAlerts }
     )
+    const enrichment = new WorkEnrichmentService(database.db, {
+      works: worksRepository, genres: genresRepository, aliases: aliasesRepository,
+      creators: creatorsRepository, overrides: overridesRepository
+    }, chapters, chapterTransport, logger)
     const library = new LibraryService(worksRepository, collectionsRepository, sourcesRepository, chapters)
     const seriesPages = new SeriesPageService(sourcesRepository, new SeriesPageRepository(database.db), pageFetcher, logger)
     sources.onSourcesChanged(() => seriesPages.schedule())
@@ -216,10 +223,11 @@ export async function createAppContext(app: App, options: CreateAppContextOption
     return {
       database,
       logger,
-      services: { browserExtension: createBrowserExtensionService(app), system, updates, works, progress, sources, library, chapters, chapterAlerts, seriesPages, settings, firstSteps, details, bulk, resolution, workContext, workMerge, assets, covers, metadata, urlMetadata, externalNavigation, backups, transfer },
+      services: { browserExtension: createBrowserExtensionService(app), system, updates, works, progress, sources, library, chapters, chapterAlerts, seriesPages, enrichment, settings, firstSteps, details, bulk, resolution, workContext, workMerge, assets, covers, metadata, urlMetadata, externalNavigation, backups, transfer },
       dispose() {
         updates.dispose()
         chapters.dispose()
+        enrichment.dispose()
         seriesPages.dispose()
         database.close()
       }
