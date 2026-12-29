@@ -165,7 +165,7 @@ export function BrowserExtensionView(props: BrowserExtensionViewProps) {
         <Button disabled={disabled} onClick={props.onOpenFolder}>{busy === 'folder' ? 'Abrindo…' : 'Abrir pasta'}</Button>
         <Button variant="ghost" disabled={disabled} onClick={props.onCopyPath}>{busy === 'copy' ? 'Copiando…' : 'Copiar caminho'}</Button>
       </div>
-      <div className="browser-extension-update"><Icon name="rotate" /><p>Após uma atualização do Auri, talvez seja necessário clicar em Recarregar na página de extensões do navegador.</p></div>
+      <div className="browser-extension-update"><Icon name="rotate" /><p>A extensão se atualiza junto com o Auri: no primeiro clique depois de uma atualização, ela recarrega e pede para abrir de novo. Se isso não acontecer, clique em Recarregar na página de extensões do navegador.</p></div>
     </section>}
     <aside className="browser-extension-privacy"><Icon name="home" /><p>A comunicação acontece no seu computador, sem conta ou nuvem. Você conclui a instalação no navegador.</p></aside>
   </div>
