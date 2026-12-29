@@ -13,6 +13,7 @@ import { useShortcutScope } from '../../app/keyboard-shortcuts'
 import { APP_BRAND } from '@shared/constants/app-branding'
 import { blocksAddWorkNavigation, runExclusiveAddWorkPersistence } from '../../lib/add-work-persistence'
 import { resolveSourceIdentity } from '@shared/utils/source-identity'
+import { preferredHumanPageTitle } from '@shared/utils/normalize-work-title'
 import { WorkCreationReview } from './WorkCreationReview'
 import { refreshRejectedWorkCreation, reviewWorkCreation, type CreationReviewFailure } from '../../lib/work-creation-review'
 
@@ -104,7 +105,7 @@ export function createExternalDraftForm(draft: DesktopAddWorkDraft): WorkFormSta
   })
   return {
     ...EMPTY_WORK_FORM,
-    title: draft.title ?? '',
+    title: preferredHumanPageTitle({ title: draft.title, siteName: draft.sourceName, domain: new URL(draft.pageUrl).hostname }) ?? '',
     chapter: draft.detectedChapter?.value ?? '',
     sourceName: draft.sourceName ?? '',
     sourceUrl: identity?.seriesUrl ?? draft.canonicalUrl ?? draft.pageUrl,

@@ -19,6 +19,15 @@ describe('draft externo do AddWorkDialog', () => {
     })
   })
 
+  it('tira o capítulo e o site do título da aba', () => {
+    expect(createExternalDraftForm({
+      pageUrl: 'https://toonlivre.net/o-conto-do-erudito/162',
+      title: 'O Conto do Erudito - Capítulo 162 | ToonLivre',
+      sourceName: 'ToonLivre',
+      detectedChapter: { value: '162', numericValue: 162, confidence: 'high', source: 'url' }
+    })).toMatchObject({ title: 'O Conto do Erudito', chapter: '162', sourceName: 'ToonLivre' })
+  })
+
   it('com coverUrl seleciona capa remota e preenche a URL', () => {
     const form = createExternalDraftForm({
       pageUrl: 'https://site.example/series/a',

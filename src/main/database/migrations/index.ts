@@ -5,6 +5,7 @@ import { createHiddenFromHomeMigration } from './002-hidden-from-home'
 import { createSourceSearchMigration } from './003-source-search'
 import { createSourceChapterChecksMigration } from './004-source-chapter-checks'
 import { createSourceSeriesPagesMigration } from './005-source-series-pages'
+import { createCleanPageTitlesMigration } from './006-clean-page-titles'
 export { SUPPORTED_SCHEMA_VERSION } from '@shared/constants/schema-compatibility'
 
 export function createMigrations(db: Database.Database): readonly Migration[] {
@@ -13,6 +14,7 @@ export function createMigrations(db: Database.Database): readonly Migration[] {
     createHiddenFromHomeMigration(db),
     createSourceSearchMigration(db),
     createSourceChapterChecksMigration(db),
-    createSourceSeriesPagesMigration(db)
+    createSourceSeriesPagesMigration(db),
+    createCleanPageTitlesMigration(db)
   ]
 }
