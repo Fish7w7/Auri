@@ -2,7 +2,7 @@
 
 ## Desenvolvimento local
 
-Use Windows x64 e Node.js 22.12 ou mais recente. Além do checkout do Desktop, disponibilize os inputs oficiais da Auri Extension nos caminhos definidos em `build/browser-extension.config.json`. No layout padrão, `Auri/` e `Auri-Extension/` são diretórios irmãos, e o ZIP Embedded 0.6.0 e sua metadata ficam em `Auri-Extension/release/`.
+Use Windows x64 e Node.js 22.12 ou mais recente. Além do checkout do Desktop, disponibilize os inputs oficiais da Auri Extension nos caminhos definidos em `build/browser-extension.config.json`. No layout padrão, `Auri/` e `Auri-Extension/` são diretórios irmãos, e o ZIP Embedded 0.7.0 e sua metadata ficam em `Auri-Extension/release/`.
 
 Com os inputs disponíveis, na raiz do Desktop:
 
@@ -45,10 +45,10 @@ Se uma ação falhar, o guia permanece disponível e o toast identifica a etapa.
 
 ## Entrada e build reproduzível
 
-`build/browser-extension.config.json` define os caminhos, hashes SHA-256, versão, identidade Embedded, fingerprint público e URL pública da loja Edge. Os caminhos são relativos à raiz do Desktop. A entrada 0.6.0 é `../Auri-Extension/release/auri-extension-0.6.0-embedded.zip`, com metadata no `.json` de mesmo nome.
+`build/browser-extension.config.json` define os caminhos, hashes SHA-256, versão, identidade Embedded, fingerprint público e URL pública da loja Edge. Os caminhos são relativos à raiz do Desktop. A entrada 0.7.0 é `../Auri-Extension/release/auri-extension-0.7.0-embedded.zip`, com metadata no `.json` de mesmo nome.
 
-- ZIP SHA-256 `6c0568ffd988c60c3ece6f2f4cf9e482563418c6c2895444f01b2bb5a692ada2`.
-- Metadata SHA-256 `6a98fa088c0197c68a4a639c412a34f1254c7d654a61859bf02aa052bf9a1eae`.
+- ZIP SHA-256 `e3ca780a98c4ddc2a7b82fc94a2d8d587c756fcf9daff5f0dfe8fd4f16d0e20d`.
+- Metadata SHA-256 `184f1e0d0e9854d9c1b6f48067bbefb41586f541098566e6ef6fc91f070000b5`.
 - Fingerprint SHA-256 da chave pública: `064580e7584b56038064cd5b4a11e1bfde8ddf403a06cc974d2d63c59b7e155b`.
 - ID Embedded: `agefiaohfielfgadiagemnflekbboblp`.
 - Origin Embedded: `chrome-extension://agefiaohfielfgadiagemnflekbboblp/`.

@@ -1,8 +1,27 @@
-# Próxima versão — em desenvolvimento
+# Auri 1.19.0 — Tudo mais perto
 
 ### Novidades
 
+- **Excluir vários backups de uma vez.** A lista fica direto em Configurações › Backup e dados, com caixas de seleção, seleção de intervalo com **Shift** e atalhos como **Todos menos os 5 mais recentes**. Os arquivos vão para a Lixeira do Windows.
+- **Configurações reorganizadas.** O menu tem três grupos, uma busca que leva direto à opção e uma seção só para Capítulos. O visual continua o mesmo.
+- **Completar gêneros e sinopses.** Em Configurações › Biblioteca e Home, o Auri busca na fonte de cada obra o que está faltando. Você revisa antes de salvar, e nada que já está preenchido muda.
+- **Voltaram a ter capítulo.** Uma seção da Home reúne as obras em Esperando que já têm o que ler, com **Voltar a ler**.
 - **Introdução com as suas capas.** Na primeira abertura do dia, as capas das leituras mais recentes formam um corredor, fecham-se no símbolo do Auri e ele se abre para a Home. Nas outras aberturas, uma versão curta só com o símbolo. As duas são mais rápidas que a anterior e podem ser puladas com **Esc**.
+- **Extensão: desfazer e próximo capítulo.** Depois de atualizar o progresso, **Desfazer** volta ao capítulo anterior. **Salvar e ir para o N** registra e abre o seguinte. **Alt+A** abre a extensão.
+
+### Melhorias
+
+- As obras não verificadas aparecem agrupadas pelo motivo, com o que fazer em cada caso.
+- Manutenção mostra quanto espaço backups, capas e biblioteca ocupam.
+- Quando uma preferência não pode ser salva, o Auri avisa.
+- Inclui a Auri Extension Embedded **0.7.0**.
+
+### Correções
+
+- Uma obra restrita no ToonLivre não impede mais a verificação das outras.
+- O rodapé dos filtros da Biblioteca não fica mais cortado em janelas menores.
+
+Esta versão mantém o schema **6** e usa o Auri Protocol **0.4.0**.
 
 # Auri 1.18.0 — Adicionar com tudo à vista
 

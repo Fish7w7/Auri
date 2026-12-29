@@ -11,9 +11,9 @@ Cada site tem um adaptador em [`chapter-tracking`](../../src/main/services/chapt
 | ToonLivre | Verificação pelo processo principal, com o navegador fechado | `GET /api/manga-by-slug/{slug}`, a resposta pública que monta a página da obra, devolve todos os capítulos e `totalChapters` |
 | LycanToons | Endereço reconhecido; nenhuma consulta é enviada | Páginas respondem 403 com desafio do Cloudflare. `robots.txt` e `llms.txt` declaram que aplicativos e extensões de terceiros não são autorizados |
 
-Algumas obras do ToonLivre só mostram a lista para contas cadastradas: a API responde 403 com `requiresAuth: true`. Só esse tipo de evidência (ou HTTP 401) vira **a fonte só mostra a lista desta obra para contas cadastradas**; um 403 sem ela é tratado como bloqueio.
+Algumas obras do ToonLivre só mostram a lista para contas cadastradas: a API responde 403 com `requiresAuth: true`. Só esse tipo de evidência (ou HTTP 401) vira **a fonte só mostra a lista desta obra para contas cadastradas**; um 403 sem ela é tratado como bloqueio. Quando a resposta traz `requiresAdmin: true`, a falha é `restricted`: vale só para aquela obra e não interrompe a verificação das outras.
 
-O `robots.txt` do ToonLivre pede que robôs de indexação não percorram `/api/`. O Auri consulta esse caminho somente quando a pessoa clica em **Verificar capítulos**, com uma consulta por obra, e não agenda verificações. Reavalie essa decisão se o site mudar a orientação.
+O `robots.txt` do ToonLivre pede que robôs de indexação não percorram `/api/`. O Auri consulta esse caminho para as obras da própria biblioteca, com uma consulta por obra: quando a pessoa clica em **Verificar capítulos** ou em **Buscar dados** (Configurações › Biblioteca e Home) e na verificação automática, que pode ser desligada. Reavalie essa decisão se o site mudar a orientação.
 
 O adaptador do ToonLivre aceita a lista apenas quando a quantidade recebida é igual a `totalChapters`. Se não for, ele percorre `/api/mangas/{id}/chapters-paginated` e confere `totalItems`. Listas vazias, incompletas, redirecionamentos, HTML e JSON de outro formato são falhas, nunca leitura em dia.
 
@@ -70,7 +70,7 @@ Os estados nunca se confundem: **em dia** só aparece com lista confirmada; **n�
 
 ## Verificação automática e capítulos novos
 
-`ChapterAutoCheckService` verifica todas as obras em segundo plano, como **Verificar capítulos**. Ele começa 90 segundos depois de o app abrir e confere a cada 15 minutos se a rodada do período já venceu. O intervalo é escolhido em Configurações › Biblioteca e Home › Capítulos: 6 horas, 12 horas ou uma vez por dia (padrão). A opção vem ligada.
+`ChapterAutoCheckService` verifica todas as obras em segundo plano, como **Verificar capítulos**. Ele começa 90 segundos depois de o app abrir e confere a cada 15 minutos se a rodada do período já venceu. O intervalo é escolhido em Configurações › Capítulos: 6 horas, 12 horas ou uma vez por dia (padrão). A opção vem ligada.
 
 - Uma verificação manual de todas as obras conta como a rodada do período; verificar uma obra só não conta.
 - Sem conexão, a rodada é adiada sem ser gasta. Duas rodadas nunca rodam juntas.
@@ -79,6 +79,14 @@ Os estados nunca se confundem: **em dia** só aparece com lista confirmada; **n�
 **Capítulos novos** são os capítulos pra ler acima do maior capítulo que a pessoa já tinha visto naquela fonte. O registro fica em `data/chapter-alerts.json`, junto com a hora da última rodada automática, fora do banco para não exigir migração. Na primeira lista de uma fonte, o que já estava salvo conta como visto: atualizar o Auri não marca a biblioteca inteira como nova. Abrir os detalhes da obra, **Continuar** e **Ler do N** marcam os capítulos atuais como vistos. Avançar o progresso também reduz a contagem, porque um capítulo lido deixa de ser novo.
 
 Quando uma rodada automática encontra obras com mais capítulos novos do que antes, o Auri mostra um aviso do Windows com até três obras pelo nome. Com uma obra só, o clique abre os detalhes dela. Com várias, abre a Biblioteca só com as obras daquele aviso (rota `#/library/aviso/<id>`, chip **Obras do aviso (N)**). Os IDs são fixados no momento do aviso: a lista continua a mesma depois que os selos são vistos, ao voltar de uma obra ou ao recarregar a janela, e limpar o chip volta à Biblioteca inteira. O aviso pode ser desligado sem desligar a verificação. Os selos aparecem na capa dos cartões da Home e da grade e ao lado da contagem na lista.
+
+## Obras que voltaram a ter capítulo
+
+A seção **Voltaram a ter capítulo** da Home reúne as obras com status Esperando e pelo menos um capítulo confirmado para ler, das que têm mais para as que têm menos. Ela usa `selectWorks`, sem consulta própria, e some quando está vazia. **Voltar a ler** passa a obra para Lendo e pode ser desfeito.
+
+## Gêneros e sinopses
+
+`WorkEnrichmentService` aproveita a mesma resposta da fonte para completar gêneros, sinopse, títulos alternativos e créditos. A identidade vem do endereço cadastrado, nunca de uma busca por título. Só campos vazios e não editados entram na proposta, e nada é gravado antes de a pessoa revisar. As consultas são sequenciais, com 300 ms de intervalo, e param quando o site bloqueia ou limita.
 
 ## Lista enviada pela extensão
 
