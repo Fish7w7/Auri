@@ -68,12 +68,21 @@ export function handleFilterPanelKeyDown(event: FilterPanelKeyEvent, onClose: ()
   return true
 }
 
+/** A altura acima do painel varia com o cabeçalho e os filtros ativos; o rodapé precisa caber na janela. */
+function fitToWindow(panel: HTMLDivElement | null) {
+  if (!panel) return
+  const fit = () => { panel.style.maxHeight = `${Math.max(220, Math.min(680, window.innerHeight - panel.getBoundingClientRect().top - 16))}px` }
+  fit()
+  window.addEventListener('resize', fit)
+  return () => window.removeEventListener('resize', fit)
+}
+
 export function FilterPanel({ id, query, onChange, onClose }: { id: string; query: LibraryQuery; onChange(next: LibraryQuery): void; onClose(): void }) {
   const publication = query.publicationStatuses ?? []
   const activeCount = getActiveLibraryFilterCount(query)
   const activeLabel = `${activeCount} ${activeCount === 1 ? 'filtro ativo' : 'filtros ativos'}`
 
-  return <div id={id} className="filter-popover" role="dialog" aria-label="Filtros da Biblioteca" onKeyDownCapture={(event) => handleFilterPanelKeyDown(event, onClose)}>
+  return <div ref={fitToWindow} id={id} className="filter-popover" role="dialog" aria-label="Filtros da Biblioteca" onKeyDownCapture={(event) => handleFilterPanelKeyDown(event, onClose)}>
     <div className="filter-popover__header">
       <div className="filter-popover__heading"><div><strong>Filtros</strong>{activeCount > 0 && <span className="filter-popover__count" role="status" aria-live="polite">{activeLabel}</span>}</div><span>Refine sua biblioteca</span></div>
       <IconButton type="button" className="filter-popover__close" icon="x-circle" label="Fechar filtros" onClick={onClose} />
