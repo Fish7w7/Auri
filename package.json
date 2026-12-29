@@ -42,7 +42,7 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@auri/protocol": "file:vendor/auri-protocol-0.3.0.tgz",
+    "@auri/protocol": "file:vendor/auri-protocol-0.4.0.tgz",
     "better-sqlite3": "^13.0.2",
     "electron-updater": "^6.6.2",
     "react": "^19.2.8",
@@ -134,7 +134,10 @@
       "installerHeaderIcon": "build/assets/icon.ico",
       "installerHeader": "build/assets/installerHeader.bmp",
       "installerSidebar": "build/assets/installerSidebar.bmp",
-      "installerLanguages": ["en_US", "pt_BR"],
+      "installerLanguages": [
+        "en_US",
+        "pt_BR"
+      ],
       "include": "build/nsis/installer.nsh",
       "perMachine": false,
       "createDesktopShortcut": true,

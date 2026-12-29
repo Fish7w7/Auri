@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, type KnownCapability, type ProgressUpdateParams, type SourceAddParams, type SourceSummary } from '@auri/protocol'
+import { PROTOCOL_VERSION, type ChapterValue, type KnownCapability, type ProgressUpdateParams, type SourceAddParams, type SourceSummary } from '@auri/protocol'
 import type { WorkService } from '../services/work-service'
 import type { SourceService } from '../services/source-service'
 import type { ProgressService } from '../services/progress-service'
@@ -43,12 +43,31 @@ export function createProtocolHandlers(dependencies: ProtocolHandlerDependencies
       return { source: sourceSummary(source) }
     },
     'progress.update': (params) => { updateProgress(dependencies, params); return { updated: true } },
-    ...(dependencies.chapters ? { 'chapters.report': reportChapters(dependencies.chapters) } : {})
+    'progress.undo': (params) => {
+      const { progress } = dependencies.progress.undoLatestUpdate(params.workId, params.from.value)
+      dependencies.desktop.notifyWorkChanged({ workId: params.workId, kind: 'progress' })
+      return { progress: progress.chapter ? chapterValue(progress.chapter) : null }
+    },
+    ...(dependencies.chapters ? {
+      'chapters.report': reportChapters(dependencies.chapters),
+      'chapters.next': nextChapter(dependencies.chapters)
+    } : {})
   }
 }
 
 function reportChapters(chapters: ChapterTrackingService): ProtocolHandler<'chapters.report'> {
   return (params) => chapters.reportFromPage(params)
+}
+
+function nextChapter(chapters: ChapterTrackingService): ProtocolHandler<'chapters.next'> {
+  return ({ workId, pageUrl, chapter }) => {
+    const next = chapters.nextPublished({ workId, pageUrl, chapter: chapter.value })
+    return { next: next ? { url: next.url, chapter: chapterValue(next) } : null }
+  }
+}
+
+function chapterValue(chapter: { label: string; number: number | null }): ChapterValue {
+  return { value: chapter.label, ...(chapter.number === null ? {} : { numericValue: chapter.number }) }
 }
 
 function addSource(service: SourceService, params: SourceAddParams): Source {

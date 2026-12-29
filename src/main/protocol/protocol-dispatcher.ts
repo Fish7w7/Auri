@@ -78,7 +78,7 @@ export function mapProtocolError(error: unknown): ProtocolError {
   if (!(error instanceof DomainError)) return { code: 'INTERNAL_ERROR', message: 'O Auri não conseguiu concluir a operação.' }
   if (error.code === 'WORK_NOT_FOUND' || error.code === 'WORK_IN_TRASH') return { code: 'WORK_NOT_FOUND', message: 'Obra não encontrada.' }
   if (error.code === 'SOURCE_NOT_FOUND') return { code: 'SOURCE_NOT_FOUND', message: 'Fonte não encontrada para esta obra.' }
-  if (error.code === 'DUPLICATE_SOURCE' || error.code === 'CONFIRMATION_REQUIRED') return { code: 'CONFLICT', message: 'A operação entra em conflito com o estado atual.' }
+  if (error.code === 'DUPLICATE_SOURCE' || error.code === 'CONFIRMATION_REQUIRED' || error.code === 'HISTORY_CANNOT_UNDO') return { code: 'CONFLICT', message: 'A operação entra em conflito com o estado atual.' }
   if (error.code === 'INVALID_INPUT' || error.code === 'INVALID_CHAPTER' || error.code === 'INVALID_STATUS' || error.code === 'CONSTRAINT_VIOLATION') return { code: 'VALIDATION_ERROR', message: error.message }
   return { code: 'INTERNAL_ERROR', message: 'O Auri não conseguiu concluir a operação.' }
 }

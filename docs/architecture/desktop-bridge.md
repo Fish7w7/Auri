@@ -24,6 +24,8 @@ O `PROTOCOL_VERSION` continua 1. A mudança é aditiva, portanto a Extension 0.2
 
 `progress.update` vem sempre de um clique em um botão que já mostra o capítulo salvo e o novo. Por isso, um avanço acima do limite de salto grande é aplicado sem segunda confirmação, com histórico e **Desfazer** no Desktop. Uma atualização que reduziria o progresso é recusada com `CONFLICT`, sem alterar o banco. Dentro do aplicativo, os dois casos continuam pedindo confirmação.
 
+`progress.undo` desfaz somente a última atualização e só enquanto o capítulo salvo for o que a extensão mostra; qualquer mudança posterior vira `CONFLICT`. `chapters.next` devolve o capítulo seguinte da mesma fonte a partir da última lista salva, sem consultar o site.
+
 ## Native Host
 
 `AuriNativeHost.exe` é um executável Windows standalone gerado por `npm run build:native-host` com Node SEA. Ele implementa somente o transporte entre o Native Messaging do navegador e o Named Pipe autenticado do Desktop: não acessa banco, repositórios nem serviços da aplicação.

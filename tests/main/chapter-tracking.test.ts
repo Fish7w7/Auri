@@ -71,6 +71,23 @@ describe('verificação de capítulos', () => {
   const pendingOf = (workId: string) => tracking()[workId]?.pending
   const library = (query: Record<string, unknown> = {}) => fixture.services.library.queryWorks(query).map(({ title }) => title)
 
+  it('indica o próximo capítulo publicado da mesma fonte, sem consultar o site', async () => {
+    const { work } = addWork('obra', { chapter: '10' })
+    const next = (page: string, chapter: string, workId = work.id) => fixture.services.chapters.nextPublished({ workId, pageUrl: page, chapter })
+    expect(next('https://toonlivre.net/obra/11', '11')).toBeNull()
+    site.replies.set('obra', ['13', '12.5', '11', '10', '09'])
+    await fixture.services.chapters.runCheck()
+    const requests = site.requests.length
+    expect(next('https://toonlivre.net/obra/11', '11')).toMatchObject({ label: '12.5', url: 'https://toonlivre.net/obra/12.5' })
+    expect(next('https://www.toonlivre.net/obra/12.5', '12,5')).toMatchObject({ label: '13' })
+    expect(next('https://toonlivre.net/obra/13', '13')).toBeNull()
+    expect(next('https://toonlivre.net/outra/11', '11')).toBeNull()
+    expect(next('https://site.test/obra/11', '11')).toBeNull()
+    expect(next('https://toonlivre.net/obra/prologo', 'Prólogo')).toBeNull()
+    expect(next('https://toonlivre.net/obra/11', '11', crypto.randomUUID())).toBeNull()
+    expect(site.requests).toHaveLength(requests)
+  })
+
   it('verifica todas as obras de uma vez e usa o progresso salvo, não o capítulo do link', async () => {
     const works = Array.from({ length: 12 }, (_, index) => addWork(`obra-${index}`, { chapter: '40' }))
     works.forEach((_, index) => site.replies.set(`obra-${index}`, range(1, 45)))

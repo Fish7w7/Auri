@@ -160,6 +160,32 @@ describe('handlers do Desktop Bridge', () => {
     expect(fixture.services.progress.getProgress({ workId: work.id }).chapter?.label).toBe('196')
   })
 
+  it('progress.undo volta só a atualização que a extensão está vendo', async () => {
+    const { fixture, desktop, dispatcher } = setup(); const work = createMinimalWork(fixture, 'Obra', '196')
+    const undo = (value: string) => dispatcher.dispatch(createRequest('undo', 'progress.undo', { workId: work.id, from: { value } }))
+    const update = (value: string) => dispatcher.dispatch(createRequest('update', 'progress.update', { workId: work.id, chapter: { value } }))
+    const saved = () => fixture.services.progress.getProgress({ workId: work.id }).chapter?.label
+
+    await expect(undo('196')).resolves.toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
+    await update('230')
+    desktop.notifyWorkChanged.mockClear()
+    await expect(undo('230')).resolves.toMatchObject({ ok: true, result: { progress: { value: '196', numericValue: 196 } } })
+    expect(desktop.notifyWorkChanged).toHaveBeenCalledExactlyOnceWith({ workId: work.id, kind: 'progress' })
+    await expect(undo('196')).resolves.toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
+
+    await update('230')
+    fixture.services.progress.updateProgress({ workId: work.id, chapterLabel: '231' })
+    await expect(undo('230')).resolves.toMatchObject({ ok: false, error: { code: 'CONFLICT' } })
+    expect(saved()).toBe('231')
+    await expect(dispatcher.dispatch(createRequest('x', 'progress.undo', { workId: crypto.randomUUID(), from: { value: '1' } }))).resolves.toMatchObject({ ok: false, error: { code: 'WORK_NOT_FOUND' } })
+  })
+
+  it('progress.undo devolve progresso vazio quando não havia capítulo antes', async () => {
+    const { fixture, dispatcher } = setup(); const work = createMinimalWork(fixture)
+    await dispatcher.dispatch(createRequest('update', 'progress.update', { workId: work.id, chapter: { value: '5' } }))
+    await expect(dispatcher.dispatch(createRequest('undo', 'progress.undo', { workId: work.id, from: { value: '5' } }))).resolves.toMatchObject({ ok: true, result: { progress: null } })
+  })
+
   it('progress.update persiste a URL real somente para a Source vinculada', async () => {
     const { fixture, desktop, dispatcher } = setup()
     const work = createMinimalWork(fixture, 'Obra', '14')

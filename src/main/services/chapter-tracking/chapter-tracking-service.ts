@@ -8,6 +8,7 @@ import type { WorkRepository } from '../../database/repositories/work-repository
 import type { Logger } from '../../logging/logger'
 import { chapterAcknowledgeRequestSchema, chapterCheckRequestSchema } from '@shared/schemas/domain'
 import { DomainError } from '@shared/errors/domain-error'
+import { normalizeChapter } from '@shared/utils/normalize-chapter'
 import { MemoryChapterAlertStore, type ChapterAlertStore } from './chapter-alert-store'
 import { parseDomainInput, utcNow, type Clock } from '../service-utils'
 import type { PageTransport } from '../url-metadata/types'
@@ -159,6 +160,22 @@ export class ChapterTrackingService {
       availableChapters: list.length,
       pendingChapters: pendingChapterCount(this.track([work]).get(work.id))
     }
+  }
+
+  /**
+   * Capítulo logo depois do que a pessoa está lendo, na mesma obra e no mesmo site da página. Usa só a
+   * lista salva: sem lista, em outra fonte ou no último capítulo conhecido, devolve `null`.
+   */
+  nextPublished({ workId, pageUrl, chapter }: { workId: string; pageUrl: string; chapter: string }): PublishedChapter | null {
+    const tracked = this.selectSource(this.sources.listByWork(workId))
+    const current = normalizeChapter(chapter).numericValue
+    if (!tracked || current === null || !URL.canParse(pageUrl)) return null
+    const page = new URL(pageUrl)
+    if (!tracked.site.hosts.includes(page.hostname) || tracked.site.seriesUrl(page) !== tracked.seriesUrl) return null
+    const check = this.checks.listAll().find((item) => item.sourceId === tracked.source.id)
+    if (!check?.chapters || check.seriesUrl !== tracked.seriesUrl) return null
+    return check.chapters.reduce<PublishedChapter | null>((next, candidate) =>
+      candidate.number !== null && candidate.number > current && (next?.number == null || candidate.number < next.number) ? candidate : next, null)
   }
 
   /** Filtra e ordena uma lista já consultada usando os resultados salvos, sem acessar os sites. */

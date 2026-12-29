@@ -8,7 +8,7 @@ Use Windows x64, Node.js 22.12 ou mais recente e as dependências do lockfile. D
 
 A preparação valida os hashes dos inputs, a chave pública, o ID Embedded, a versão, os arquivos, as permissões, os locales e o host PROD. A 1.18.0 usa Embedded 0.6.0 com ID `agefiaohfielfgadiagemnflekbboblp`.
 
-Desktop e extensão instalam o mesmo `vendor/auri-protocol-0.3.0.tgz`, cuja integridade consta nos lockfiles. O pacote corresponde ao [Auri-Protocol v0.3.0](https://github.com/Fish7w7/Auri-Protocol/tree/v0.3.0): Zod 4.6.6 (desde a 0.2.1) e o método opcional `chapters.report`, ainda no wire v1. Para atualizar o pacote, execute os testes e o build no checkout do Protocol, gere o tarball com `npm pack --ignore-scripts` e atualize os dois lockfiles a partir do mesmo arquivo.
+Desktop e extensão instalam o mesmo `vendor/auri-protocol-0.4.0.tgz`, cuja integridade consta nos lockfiles. O pacote corresponde ao [Auri-Protocol v0.4.0](https://github.com/Fish7w7/Auri-Protocol/tree/v0.4.0): Zod 4.6.6 (desde a 0.2.1) e os métodos opcionais `chapters.report`, `progress.undo` e `chapters.next`, ainda no wire v1. Para atualizar o pacote, execute os testes e o build no checkout do Protocol, gere o tarball com `npm pack --ignore-scripts` e atualize os dois lockfiles a partir do mesmo arquivo.
 
 ## Native Host de produção
 

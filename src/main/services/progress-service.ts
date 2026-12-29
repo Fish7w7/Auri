@@ -165,6 +165,19 @@ export class ProgressService {
     return undo.immediate()
   }
 
+  /**
+   * Desfaz a última atualização somente se ela ainda for a que a pessoa está vendo. Qualquer mudança
+   * posterior, no aplicativo ou em outra aba, impede o desfazer em vez de atingir outro evento.
+   */
+  undoLatestUpdate(workId: string, expectedLabel: string): ProgressUpdateResult {
+    this.requireActiveWork(workId)
+    const latest = this.history.findLatestByWork(workId)
+    if (latest?.eventType !== 'progress_update' || !this.sameChapter(latest.newChapter, this.normalizeChapter(expectedLabel))) {
+      throw new DomainError('HISTORY_CANNOT_UNDO', 'O progresso mudou depois desta atualização.')
+    }
+    return this.undoProgressChange({ historyId: latest.id })
+  }
+
   initializeProgress(workId: string, chapterLabel: string, sourceId: string, note: string | null): ProgressUpdateResult {
     const work = this.requireActiveWork(workId)
     if (work.lastReadChapter) throw new DomainError('INVALID_CHAPTER', 'O progresso inicial já foi definido.')
