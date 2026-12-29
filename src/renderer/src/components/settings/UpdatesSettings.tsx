@@ -72,7 +72,6 @@ export function UpdatesSettings() {
   return <>
     <SettingsHeading />
     <section className="settings-group">
-      <header><h3>Versão</h3></header>
       <div className={`settings-group__body update-summary update-summary--${state.status}`}>
         <div className="update-summary__body">
           <div className="update-summary__identity">
@@ -139,7 +138,7 @@ export function InitialUpdateStateFeedback({ status, onRetry }: { status: Initia
 }
 
 function SettingsHeading() {
-  return <div className="settings-heading"><h2>Atualizações</h2><p>Mantenha o Auri atualizado e acompanhe as novidades.</p></div>
+  return <div className="settings-heading"><h2>Atualizações</h2><p>O Auri procura versões novas ao abrir e só instala quando você confirma.</p></div>
 }
 
 export function shouldPollUpdateState(status: UpdateState['status']): boolean {

@@ -150,7 +150,7 @@ export const domainApi: Omit<AuriApi, 'system' | 'settings' | 'desktopCommands' 
     state: () => invoke(IPC_CHANNELS.backup.state),
     create: () => invoke(IPC_CHANNELS.backup.create),
     chooseDirectory: () => invoke(IPC_CHANNELS.backup.chooseDirectory),
-    delete: (request) => invoke(IPC_CHANNELS.backup.delete, request),
+    deleteMany: (request) => invoke(IPC_CHANNELS.backup.deleteMany, request),
     chooseRestore: () => invoke(IPC_CHANNELS.backup.chooseRestore),
     restore: (request) => invoke(IPC_CHANNELS.backup.restore, request),
     openFolder: () => invoke(IPC_CHANNELS.backup.openFolder)

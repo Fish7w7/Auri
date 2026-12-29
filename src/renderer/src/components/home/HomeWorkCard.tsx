@@ -46,12 +46,13 @@ export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOp
     <div className="home-work-card__actions">
       {next ? <Button variant="primary" disabled={resumeBusy} title={`Abrir o capítulo ${next.label} em ${tracking!.sourceName}`} onClick={() => onReadNext(tracking!, next.url)}>Ler do {next.label}</Button>
         : reading?.sourceCount === 0 ? <Button onClick={() => onOpen(work)}>Ver detalhes</Button> : <Button variant="primary" disabled={resumeBusy} title="Abrir a página da obra na fonte" onClick={() => onContinue(work)}>Continuar</Button>}
-      {onResumeReading ? <Button title={`Passar ${work.title} de Esperando para Lendo`} onClick={() => onResumeReading(work)}>Voltar a ler</Button> : numericProgress && <Button onClick={() => onIncrement(work)}>+1</Button>}
+      {!onResumeReading && numericProgress && <Button onClick={() => onIncrement(work)}>+1</Button>}
       <KeyboardMenu className="work-overflow home-work-menu" label={`Mais ações de ${work.title}`} triggerSize="compact">
         {next && <button disabled={resumeBusy} onClick={() => onContinue(work)}>Abrir página da obra</button>}
         {reading && reading.sourceCount > 1 && <button disabled={resumeBusy} onClick={() => onChooseSource(work)}>Escolher outra fonte</button>}
         <button onClick={() => onHide(work)}>Ocultar da Home</button>
       </KeyboardMenu>
+      {onResumeReading && <Button className="home-work-card__resume" title={`Passar ${work.title} de Esperando para Lendo`} onClick={() => onResumeReading(work)}>Voltar a ler</Button>}
     </div>
   </article>
 }

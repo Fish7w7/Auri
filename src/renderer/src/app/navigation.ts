@@ -1,3 +1,4 @@
+import { isSettingsSection, type SettingsSection } from '../components/settings/settings-index'
 import { useEffect, useState } from 'react'
 import type { LibrarySort, UserStatus } from '@shared/contracts'
 import type { LibraryNavigationSnapshot, WorkNavigationOrigin } from './navigation-session'
@@ -17,7 +18,7 @@ export type AppRoute =
   | { page: 'library'; status?: UserStatus; favorite?: boolean; sort?: LibrarySort; pendingChapters?: 1 | 5; notice?: string; view?: 'sources' }
   | { page: 'trash' }
   | { page: 'statistics' }
-  | { page: 'settings'; section?: 'updates' | 'browser-extension' | 'backup-data' | 'first-steps' }
+  | { page: 'settings'; section?: SettingsSection }
   | { page: 'collections'; id?: string }
   | { page: 'work'; id: string }
 
@@ -35,8 +36,7 @@ export function parseRoute(hash = window.location.hash): AppRoute {
   if (path[0] === 'trash') return { page: 'trash' }
   if (path[0] === 'statistics') return { page: 'statistics' }
   if (path[0] === 'settings') {
-    const section = path[1]
-    return { page: 'settings', section: section === 'updates' || section === 'browser-extension' || section === 'backup-data' || section === 'first-steps' ? section : undefined }
+    return { page: 'settings', section: isSettingsSection(path[1]) ? path[1] : undefined }
   }
   if (path[0] === 'collections') return { page: 'collections', id: path[1] }
   if (path[0] === 'work' && path[1]) return { page: 'work', id: path[1] }

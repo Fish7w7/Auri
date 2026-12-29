@@ -415,13 +415,12 @@ export function registerApplicationSmoke(mainWindow: BrowserWindow): void {
           const backupsBeforeCreate = (await window.auri.backup.state()).backups.length
           clickButton(document, 'Criar backup')
           await waitFor(async () => (await window.auri.backup.state()).backups.length === backupsBeforeCreate + 1, 'backup criado para modal')
-          clickButton(document, 'Gerenciar backups')
-          const backupMenu = await waitFor(() => document.querySelector('dialog[open] .backup-manager-list .backup-item-menu'), 'ações do backup criado')
+          const backupMenu = await waitFor(() => document.querySelector('.backup-manager-list article:not([aria-busy]) .backup-item-menu button:not(:disabled)')?.closest('.backup-item-menu'), 'ações do backup criado')
           const backupTrigger = backupMenu.querySelector('button[aria-haspopup="menu"]')
           const openDeleteBackup = async () => byText(await openMenu(backupMenu), 'Excluir backup').click()
           await openDeleteBackup()
           modal = await waitFor(() => document.querySelector('dialog[open]:has(.backup-dialog-context)'), 'modal Auri de exclusão de backup')
-          if (modal.getAttribute('role') !== 'dialog' || modal.getAttribute('aria-modal') !== 'true' || !modal.textContent.includes('Excluir este backup?') || !modal.textContent.includes('será excluído permanentemente')) throw new Error('Modal destrutivo de backup incompleto.')
+          if (modal.getAttribute('role') !== 'dialog' || modal.getAttribute('aria-modal') !== 'true' || !modal.textContent.includes('Excluir este backup?') || !modal.textContent.includes('Lixeira do Windows')) throw new Error('Modal destrutivo de backup incompleto.')
           await sleep(80)
           const cancelBackupDelete = byText(modal, 'Cancelar')
           let confirmBackupDelete = byText(modal, 'Excluir backup')
@@ -439,8 +438,7 @@ export function registerApplicationSmoke(mainWindow: BrowserWindow): void {
           confirmBackupDelete.click()
           confirmBackupDelete.click()
           await waitFor(async () => !modal.open && (await window.auri.backup.state()).backups.length === backupsBeforeDelete - 1, 'exclusão única do backup')
-          clickButton(latestDialog(), 'Fechar')
-          await waitFor(() => !latestDialog(), 'gerenciador de backups fechado')
+          await waitFor(() => !latestDialog(), 'confirmação de backup fechada')
   
           // Home — ocultação independente, menu sem click-through, fila única e callbacks corretos de Desfazer.
           while (document.querySelector('.toast__close')) { document.querySelector('.toast__close').click(); await sleep(40) }
@@ -499,7 +497,7 @@ export function registerApplicationSmoke(mainWindow: BrowserWindow): void {
           window.location.hash = '/settings'
           await waitFor(() => document.querySelector('.settings-page'), 'Configurações para obras ocultas')
           document.querySelector('[data-settings-section="library"]').click()
-          const hiddenManagerButton = await waitFor(() => byText(document.querySelector('.settings-panel'), 'Gerenciar'), 'gerenciador de obras ocultas')
+          const hiddenManagerButton = await waitFor(() => Array.from(document.querySelectorAll('.settings-panel button:not(:disabled)')).find((button) => button.textContent.trim() === 'Gerenciar'), 'gerenciador de obras ocultas')
           hiddenManagerButton.click()
           modal = await waitFor(() => document.querySelector('dialog[open]:has(.hidden-home-list)'), 'dialog de obras ocultas')
           await waitFor(() => modal.textContent.includes(homeTargets[1].title), 'obra ocultada no gerenciador')

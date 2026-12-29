@@ -7,7 +7,8 @@ import type { StartupIntroKind } from '@shared/startup-intro'
 export interface MainWindowOptions {
   showWhenReady?: boolean | (() => boolean)
   keepRenderingWhenHidden?: boolean
-  intro?: { kind: StartupIntroKind; loadCovers(): Promise<string[]> } | null
+  /** Com `kind` nulo a janela abre direto, mas a introdução ainda pode ser vista pelas Configurações. */
+  intro?: { kind: StartupIntroKind | null; loadCovers(): Promise<string[]> } | null
   servicesReady?: Promise<boolean>
 }
 
@@ -31,7 +32,7 @@ export function createMainWindow({
     },
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
-      additionalArguments: intro ? [`--auri-intro=${intro.kind}`] : [],
+      additionalArguments: intro?.kind ? [`--auri-intro=${intro.kind}`] : [],
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,

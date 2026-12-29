@@ -65,7 +65,7 @@ describe('Primeiros Passos', () => {
     expect(steps.getProgress()).toMatchObject({ workAdded: true, sourceAdded: true, backupCreated: false })
     const backup = await backups.createBackup()
     expect(steps.getProgress()?.backupCreated).toBe(true)
-    backups.deleteBackup(backup.path)
+    await backups.deleteBackups({ paths: [backup.path] })
     expect(fresh.open().steps.getProgress()).toEqual({ dismissed: false, workAdded: true, sourceAdded: true, backupCreated: true })
   })
 

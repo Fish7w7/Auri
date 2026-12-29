@@ -22,6 +22,7 @@ export const QUICK_SEARCH_ACTIONS: QuickSearchAction[] = [
   { id: 'library', label: 'Biblioteca', keywords: 'obras livros manga manhwa pesquisar', icon: 'library', kind: 'navigate', path: '/library' },
   { id: 'collections', label: 'Coleções', keywords: 'grupos organizar', icon: 'layers', kind: 'navigate', path: '/collections' },
   { id: 'settings', label: 'Configurações', keywords: 'preferencias ajustes', icon: 'settings', kind: 'navigate', path: '/settings' },
+  { id: 'backups', label: 'Backups', keywords: 'copia seguranca restaurar excluir apagar', icon: 'library', kind: 'navigate', path: '/settings/backup-data' },
   { id: 'updates', label: 'Atualizações', keywords: 'update versao baixar', icon: 'rotate', kind: 'navigate', path: '/settings/updates' },
   { id: 'browser-extension', label: 'Extensão do navegador', keywords: 'browser edge chrome brave instalar', icon: 'link', kind: 'navigate', path: '/settings/browser-extension' }
 ]

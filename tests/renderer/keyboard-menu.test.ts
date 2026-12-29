@@ -64,7 +64,7 @@ describe('KeyboardMenu', () => {
   })
 
   it('é reutilizado pelos menus representativos de backups e Fontes', () => {
-    const settings = readFileSync(join(process.cwd(), 'src/renderer/src/pages/SettingsPage.tsx'), 'utf8')
+    const settings = readFileSync(join(process.cwd(), 'src/renderer/src/components/settings/BackupList.tsx'), 'utf8')
     const work = readFileSync(join(process.cwd(), 'src/renderer/src/pages/WorkPage.tsx'), 'utf8')
     expect(settings).toContain('<KeyboardMenu className="backup-item-menu"')
     expect(work).toContain('<KeyboardMenu className="source-menu"')

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { createBrowserExtensionService } from '../services/create-browser-extension-service'
 import type { BrowserExtensionService } from '../services/browser-extension-service'
-import type { App } from 'electron'
+import { shell, type App } from 'electron'
 import { AliasRepository } from '../database/repositories/alias-repository'
 import { CollectionRepository } from '../database/repositories/collection-repository'
 import { CreatorRepository } from '../database/repositories/creator-repository'
@@ -100,6 +100,8 @@ export interface CreateAppContextOptions {
   coverClient?: CoverDownloadClient
   pageFetcher?: SafePageFetcher
   chapterTransport?: PageTransport
+  /** Os testes automáticos apagam direto, sem encher a Lixeira do Windows. */
+  removeBackupFile?: (path: string) => void
   updater?: UpdaterAdapter
   updaterEnvironment?: { isPackaged: boolean; isConfigured: boolean }
 }
@@ -123,7 +125,8 @@ export async function createAppContext(app: App, options: CreateAppContextOption
     const backups = new BackupService(database.db, paths, settings, logger, app.getVersion(), supportedSchemaVersion, {
       closeDatabase: () => database.close(),
       restartApplication: () => { app.relaunch(); app.exit(0) },
-      criticalOperations
+      criticalOperations,
+      removeFile: options.removeBackupFile ?? ((path) => shell.trashItem(path))
     })
     const migrationRunner = new MigrationRunner(
       database.db,

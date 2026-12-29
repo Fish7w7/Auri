@@ -135,7 +135,7 @@ export const IPC_CHANNELS = {
   },
   backup: {
     state: 'auri:backup:state', create: 'auri:backup:create', chooseDirectory: 'auri:backup:choose-directory',
-    delete: 'auri:backup:delete', chooseRestore: 'auri:backup:choose-restore', restore: 'auri:backup:restore',
+    deleteMany: 'auri:backup:delete-many', chooseRestore: 'auri:backup:choose-restore', restore: 'auri:backup:restore',
     openFolder: 'auri:backup:open-folder'
   },
   transfer: {

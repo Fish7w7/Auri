@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ConfirmDialog } from '@renderer/components/ui/Dialog'
-import { backupTypeLabel, backupWorkCountLabel, formatBackupDate, formatBackupMetadata } from '@renderer/pages/SettingsPage'
+import { backupTypeLabel, backupWorkCountLabel, formatBackupDate, formatBackupMetadata } from '@renderer/lib/backups'
 
 describe('apresentação amigável de backups e confirmações', () => {
   it('humaniza tipos e datas de backup', () => {
@@ -20,7 +20,7 @@ describe('apresentação amigável de backups e confirmações', () => {
   it('omite a quantidade desconhecida sem renderizar -1 obras', () => {
     expect(backupWorkCountLabel(-1)).toBeNull()
     expect(formatBackupMetadata({ size: 47 * 1024, workCount: -1 })).toBe('47 KB')
-    expect(formatBackupMetadata({ size: 47 * 1024, workCount: 21 })).toBe('47 KB • 21 obras')
+    expect(formatBackupMetadata({ size: 47 * 1024, workCount: 21 })).toBe('21 obras • 47 KB')
   })
 
   it('separa contexto, explicação e alerta na confirmação pequena', () => {

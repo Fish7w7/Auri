@@ -130,7 +130,7 @@ export function BrowserExtensionView(props: BrowserExtensionViewProps) {
   const disabled = loading || busy !== null
   const selected = guide && status?.embeddedAvailable && status.browsers.some((item) => item.browser === guide && item.installed) ? guide : null
   return <div className="browser-extension-settings">
-    <div className="settings-heading"><h2>Extensão do navegador</h2><p>Conecte páginas de leitura ao Auri diretamente pelo navegador.</p></div>
+    <div className="settings-heading"><h2>Extensão do navegador</h2><p>Registre capítulos, adicione obras e abra o próximo capítulo sem sair da página.</p></div>
     <div className="browser-extension-toolbar">
       <div className="browser-extension-included"><Icon name="link" /><span>Auri Extension</span>{status && <span className="browser-extension-version">{status.embeddedVersion} incluída</span>}</div>
       <Button variant="ghost" icon="rotate" disabled={disabled} onClick={props.onRefresh}>{loading ? 'Verificando navegadores…' : 'Atualizar detecção'}</Button>

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { BrowserExtensionView, beginManualInstallation, browserExtensionAction, manualInstallationFeedback, browserOpeningFeedback, openBrowserFromGuide, type BrowserExtensionViewProps } from '@renderer/components/settings/BrowserExtensionSettings'
-import { adjacentSettingsSection } from '@renderer/pages/SettingsPage'
+import { adjacentSettingsSection } from '@renderer/components/settings/settings-index'
 import type { BrowserExtensionApi } from '@shared/contracts'
 
 function props(): BrowserExtensionViewProps {
@@ -127,9 +127,9 @@ describe('Configurações → Extensão do navegador', () => {
     expect(manualInstallationFeedback({ folder: 'failed', browser: 'unknown' }, 'brave')?.message).toContain('Não foi possível abrir a pasta')
   })
   it('preserva navegação por teclado e não transfere foco ao guia', () => {
-    expect(adjacentSettingsSection('updates', 'ArrowDown')).toBe('browser-extension')
-    expect(adjacentSettingsSection('browser-extension', 'ArrowDown')).toBe('shortcuts')
-    expect(adjacentSettingsSection('shortcuts', 'ArrowUp')).toBe('browser-extension')
+    expect(adjacentSettingsSection('maintenance', 'ArrowDown')).toBe('browser-extension')
+    expect(adjacentSettingsSection('browser-extension', 'ArrowDown')).toBe('updates')
+    expect(adjacentSettingsSection('updates', 'ArrowUp')).toBe('browser-extension')
     const source = readFileSync('src/renderer/src/components/settings/BrowserExtensionSettings.tsx', 'utf8')
     expect(source).not.toContain('.focus(')
     expect(source).toContain('showToast({ ...feedback, dedupeKey:')

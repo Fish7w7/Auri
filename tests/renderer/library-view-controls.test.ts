@@ -34,7 +34,7 @@ function libraryContext(): AppContextValue {
     refreshData: vi.fn(),
     openAddWork: vi.fn(),
     openWorkSource: vi.fn(),
-    openWorkFromQuickSearch: vi.fn()
+    openWorkFromQuickSearch: vi.fn(), replayIntro() {}
   }
   return context
 }

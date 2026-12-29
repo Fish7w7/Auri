@@ -70,6 +70,7 @@ export function createSmokeAppContextOptions(environment: MainProcessEnvironment
     metadataProviders: [metadataProvider],
     coverClient,
     pageFetcher,
+    removeBackupFile: (path) => rmSync(path),
     ...(environment.isScreenshotSmoke
       ? { updater: updaterAdapter, updaterEnvironment: { isPackaged: true, isConfigured: true } }
       : {})

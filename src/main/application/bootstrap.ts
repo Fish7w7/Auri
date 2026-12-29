@@ -173,12 +173,10 @@ export class MainProcessRuntime {
 
   private prepareIntro(): MainWindowOptions['intro'] {
     const userData = this.app.getPath('userData')
-    this.introStore = new StartupIntroStore(userData)
-    try {
-      if (!readStoredSettings(join(userData, 'settings.json')).cinematicIntro) return null
-    } catch { /* sem preferências legíveis, vale o padrão: com abertura */ }
-    const store = this.introStore
-    return { kind: store.kind(), loadCovers: () => store.loadCovers() }
+    const store = this.introStore = new StartupIntroStore(userData)
+    let enabled = true
+    try { enabled = readStoredSettings(join(userData, 'settings.json')).cinematicIntro } catch { /* sem preferências legíveis, vale o padrão: com abertura */ }
+    return { kind: enabled ? store.kind() : null, loadCovers: () => store.loadCovers() }
   }
 
   /** Deixa pronta a lista de obras da próxima abertura, que começa antes de o banco abrir. */

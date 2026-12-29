@@ -230,7 +230,7 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
       services.settings.updateSettings({ backupDirectory: selected })
       return services.backups.getState()
     }],
-    [IPC_CHANNELS.backup.delete, (request) => services.backups.deleteBackup(String((request as { path?: unknown })?.path ?? ''))],
+    [IPC_CHANNELS.backup.deleteMany, (request) => services.backups.deleteBackups(request)],
     [IPC_CHANNELS.backup.chooseRestore, async (_request, event) => {
       let selected = options.selectRestoreFile ? await options.selectRestoreFile(event) : null
       if (!options.selectRestoreFile) {

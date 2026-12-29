@@ -42,9 +42,20 @@ function AppShell() {
   const [startupFailed, setStartupFailed] = useState(false)
   const [initialPage, setInitialPage] = useState('')
   const [introComplete, setIntroComplete] = useState(false)
-  const [intro] = useState(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
+  const [intro, setIntro] = useState(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
     ? null : window.auriStartup?.intro ?? null)
-  const completeIntro = useCallback(() => setIntroComplete(true), [])
+  const focusAfterIntro = useRef<HTMLElement | null>(null)
+  const completeIntro = useCallback(() => {
+    setIntroComplete(true)
+    const previous = focusAfterIntro.current
+    focusAfterIntro.current = null
+    if (previous) window.requestAnimationFrame(() => previous.focus())
+  }, [])
+  const replayIntro = useCallback(() => {
+    focusAfterIntro.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setIntro('full')
+    setIntroComplete(false)
+  }, [])
   const markHomeReady = useCallback(() => setInitialPage('home'), [])
   const workId = route.page === 'work' ? route.id : null
   const markWorkReady = useCallback(() => setInitialPage(`work:${workId}`), [workId])
@@ -127,8 +138,9 @@ function AppShell() {
     settings, summary, updateSettings, refreshData,
     openAddWork: () => dispatchAddDialog({ type: 'open-manual' }),
     openWorkFromQuickSearch,
-    openWorkSource: (id: string) => openWorkCommand(id, 'source')
-  }), [openWorkCommand, openWorkFromQuickSearch, refreshData, settings, summary, updateSettings])
+    openWorkSource: (id: string) => openWorkCommand(id, 'source'),
+    replayIntro
+  }), [replayIntro, openWorkCommand, openWorkFromQuickSearch, refreshData, settings, summary, updateSettings])
 
   if (startupFailed) throw new Error('Não foi possível iniciar os serviços do Auri.')
 
@@ -145,7 +157,7 @@ function AppShell() {
         {route.page === 'home' && <HomePage onInitialReady={introComplete ? undefined : markHomeReady} />}
         {route.page === 'library' && (route.view === 'sources' ? <LibrarySourcesPage /> : <LibraryPage key={`${route.status ?? 'all'}:${route.favorite ?? false}:${route.sort ?? 'default'}:${route.pendingChapters ?? 0}:${route.notice ?? ''}`} initialStatus={route.status} initialFavorite={route.favorite} initialSort={route.sort} initialPendingChapters={route.pendingChapters} initialNotice={route.notice} />)}
         {route.page === 'trash' && <TrashPage />}
-        {route.page === 'settings' && <SettingsPage key={route.section ?? 'appearance'} initialSection={route.section} />}
+        {route.page === 'settings' && <SettingsPage key={route.section ?? ''} initialSection={route.section} />}
         {route.page === 'collections' && <CollectionsPage collectionId={route.id} />}
         {route.page === 'statistics' && <StatisticsPage />}
         {route.page === 'work' && <WorkPage key={route.id} id={route.id} command={workCommand?.id === route.id ? workCommand.action : undefined} onCommandHandled={clearWorkCommand} onInitialReady={introComplete ? undefined : markWorkReady} />}

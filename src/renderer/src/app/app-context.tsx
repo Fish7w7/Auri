@@ -9,6 +9,8 @@ export interface AppContextValue {
   openAddWork(): void
   openWorkSource(workId: string): void
   openWorkFromQuickSearch(workId: string): void
+  /** Repete a introdução completa por cima da tela atual. */
+  replayIntro(): void
 }
 
 export const AppContext = createContext<AppContextValue | null>(null)

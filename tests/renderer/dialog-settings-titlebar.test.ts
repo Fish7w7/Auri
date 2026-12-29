@@ -3,7 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { adjacentSettingsSection, backupCountLabel, cardPreviewCount, formatIntegrityCheckedAt, SETTINGS_SECTIONS } from '@renderer/pages/SettingsPage'
+import { cardPreviewCount } from '@renderer/components/settings/AppearanceSettings'
+import { formatIntegrityCheckedAt } from '@renderer/components/settings/MaintenanceSettings'
+import { adjacentSettingsSection, searchSettings, SETTING_ENTRIES, SETTINGS_SECTIONS } from '@renderer/components/settings/settings-index'
+import { backupCountLabel } from '@renderer/lib/backups'
+import { parseRoute } from '@renderer/app/navigation'
 import { ConfirmDialog, Dialog, runDialogAction } from '@renderer/components/ui/Dialog'
 import { Button } from '@renderer/components/ui/Button'
 
@@ -21,11 +25,12 @@ describe('modais, Configurações e title bar do Auri', () => {
     expect(labels).toEqual([
       'Aparência',
       'Biblioteca e Home',
+      'Capítulos',
       'Backup e dados',
-      'Atualizações',
-      'Extensão do navegador',
-      'Atalhos',
       'Manutenção',
+      'Extensão do navegador',
+      'Atualizações',
+      'Atalhos',
       'Primeiros Passos',
       'Sobre'
     ])
@@ -37,26 +42,43 @@ describe('modais, Configurações e title bar do Auri', () => {
     expect(adjacentSettingsSection('appearance', 'ArrowDown')).toBe('library')
     expect(adjacentSettingsSection('about', 'ArrowDown')).toBe('appearance')
     expect(adjacentSettingsSection('maintenance', 'Home')).toBe('appearance')
-    expect(adjacentSettingsSection('maintenance', 'ArrowDown')).toBe('first-steps')
+    expect(adjacentSettingsSection('maintenance', 'ArrowDown')).toBe('browser-extension')
     expect(adjacentSettingsSection('library', 'End')).toBe('about')
   })
   it('expõe os estados visuais e resumos da nova experiência', () => {
     expect(cardPreviewCount('small')).toBe(5)
     expect(cardPreviewCount('medium')).toBe(4)
     expect(cardPreviewCount('large')).toBe(3)
-    expect(backupCountLabel(0)).toBe('0 backups armazenados')
-    expect(backupCountLabel(1)).toBe('1 backup armazenado')
+    expect(backupCountLabel(0)).toBe('0 backups')
+    expect(backupCountLabel(1)).toBe('1 backup')
     expect(formatIntegrityCheckedAt('2026-08-25T14:42:00-03:00', new Date('2026-08-25T18:00:00-03:00'))).toContain('Verificado hoje')
   })
 
-  it('remove a ordenação redundante e mantém o gerenciador dedicado de backups', () => {
-    const settings = readFileSync(join(process.cwd(), 'src/renderer/src/pages/SettingsPage.tsx'), 'utf8')
+  it('lembra a última ordenação da Biblioteca sem uma preferência duplicada', () => {
     const library = readFileSync(join(process.cwd(), 'src/renderer/src/pages/LibraryPage.tsx'), 'utf8')
-    expect(settings).not.toContain('Ordenação padrão')
-    expect(settings).toContain('última ordenação usada na Biblioteca')
-    expect(settings).toContain('backup-manager-list')
-    expect(settings).toContain('Gerenciar backups')
+    expect(SETTING_ENTRIES.some((entry) => /ordena/i.test(entry.title))).toBe(false)
     expect(library).toContain('updateSettings({ librarySort: sort })')
+  })
+
+  it('a busca encontra configurações sem acento, por sinônimo ou pela seção', () => {
+    const ids = (query: string) => searchSettings(query).map((entry) => entry.id)
+    expect(ids('introducao')[0]).toBe('intro')
+    expect(ids('apagar backup')).toEqual(['backup-list'])
+    expect(ids('sinopse')).toEqual(['enrichment'])
+    expect(ids('capítulos')).toEqual(expect.arrayContaining(['chapter-check', 'chapter-interval', 'chapter-notifications']))
+    expect(ids('   ')).toEqual([])
+    expect(ids('xyz')).toEqual([])
+  })
+
+  it('cada resultado da busca aponta para uma linha que existe na tela', () => {
+    const directory = join(process.cwd(), 'src/renderer/src/components/settings')
+    const source = readdirSync(directory).filter((name) => name.endsWith('.tsx')).map((name) => readFileSync(join(directory, name), 'utf8')).join('\n')
+    for (const { id } of SETTING_ENTRIES) if (id) expect(source, id).toMatch(new RegExp(`(?: id|data-setting)="${id}"`))
+  })
+
+  it('abre qualquer seção pelo endereço e ignora as desconhecidas', () => {
+    expect(parseRoute('#/settings/chapters')).toEqual({ page: 'settings', section: 'chapters' })
+    expect(parseRoute('#/settings/avancado')).toEqual({ page: 'settings', section: undefined })
   })
 
   it('mantém semântica, descrição, loading e erro no modal compartilhado', () => {

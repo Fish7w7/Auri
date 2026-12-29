@@ -6,11 +6,13 @@ import {
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import Database from 'better-sqlite3'
-import type { BackupManifest, BackupPreview, BackupRecord, BackupState, BackupType, DataPaths } from '@shared/contracts'
+import type { BackupDeleteResult, BackupManifest, BackupPreview, BackupRecord, BackupState, BackupType, DataPaths } from '@shared/contracts'
 import { DomainError } from '@shared/errors/domain-error'
+import { deleteBackupsSchema } from '@shared/schemas/domain'
 import { appSettingsSchema } from '@shared/schemas/settings'
 import type { Logger } from '../../logging/logger'
 import type { SettingsService } from '../settings-service'
+import { parseDomainInput } from '../service-utils'
 import { assertRegularFile, createZip, extractZip } from './zip-archive'
 import { createMigrations } from '../../database/migrations'
 import { MigrationRunner } from '../../database/migrations/migration-runner'
@@ -29,6 +31,8 @@ export interface BackupServiceOptions {
   now?: () => Date
   criticalOperations?: CriticalOperationCoordinator
   recoveryMode?: boolean
+  /** No aplicativo, manda o arquivo para a Lixeira do Windows; sem ele, apaga direto. */
+  removeFile?: (path: string) => Promise<void> | void
 }
 
 export class BackupService {
@@ -121,13 +125,31 @@ export class BackupService {
     })
   }
 
-  deleteBackup(path: string): void {
+  /**
+   * Confere todos os caminhos antes de tocar no primeiro: um caminho inválido recusa o pedido inteiro.
+   * Depois disso, a falha em um arquivo não impede os outros, e o resultado informa quantos ficaram.
+   */
+  async deleteBackups(input: unknown): Promise<BackupDeleteResult> {
+    const { paths } = parseDomainInput(deleteBackupsSchema, input)
     const root = resolve(this.effectiveDirectory())
-    const target = resolve(path)
-    if (!target.startsWith(`${root}${sep}`) || ![CURRENT_BACKUP_EXTENSION, LEGACY_BACKUP_EXTENSION].includes(extname(target))) {
+    const targets = [...new Set(paths.map((path) => resolve(path)))]
+    if (targets.some((target) => dirname(target) !== root || ![CURRENT_BACKUP_EXTENSION, LEGACY_BACKUP_EXTENSION].includes(extname(target)))) {
       throw new DomainError('INVALID_INPUT', 'Arquivo de backup inválido.')
     }
-    rmSync(target, { force: true })
+    return this.exclusive('backup', async () => {
+      const result: BackupDeleteResult = { deleted: 0, failed: 0 }
+      for (const target of targets) {
+        try {
+          if (existsSync(target)) await (this.options.removeFile ?? ((path: string) => rmSync(path)))(target)
+          result.deleted += 1
+        } catch (error) {
+          result.failed += 1
+          this.logger.warn('backup', 'Não foi possível excluir um backup.', { event: 'backup.delete_failed', errorCode: error instanceof Error ? error.name : 'UNKNOWN' })
+        }
+      }
+      this.logger.info('backup', 'Backups excluídos.', { event: 'backup.deleted', ...result })
+      return result
+    })
   }
 
   private async createBackupInternal(type: BackupType): Promise<BackupRecord> {

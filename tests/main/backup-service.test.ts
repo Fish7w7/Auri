@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import Database from 'better-sqlite3'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { DataPaths } from '@shared/contracts'
+import type { BackupRecord, DataPaths } from '@shared/contracts'
 import { ChapterCheckRepository } from '@main/database/repositories/chapter-check-repository'
 import { SUPPORTED_SCHEMA_VERSION } from '@main/database/migrations'
 import { BackupService } from '@main/services/backup/backup-service'
@@ -45,6 +45,33 @@ function updateChecksum(stage: string, entry: string): void {
 }
 
 describe('BackupService', () => {
+  it('exclui vários de uma vez pela Lixeira e informa os que não saíram', async () => {
+    let minute = 0
+    const { paths, fixture, settings, service } = setup(() => new Date(Date.UTC(2026, 7, 17, 12, minute++)))
+    const created: BackupRecord[] = []
+    for (let index = 0; index < 4; index += 1) created.push(await service.createBackup())
+    const trashed: string[] = []
+    const trash = new BackupService(fixture.db, paths, settings, new TestLogger(), '0.1.0', SUPPORTED_SCHEMA_VERSION, {
+      removeFile: async (path) => { if (path === created[1].path) throw new Error('em uso'); trashed.push(path); rmSync(path) }
+    })
+    expect(await trash.deleteBackups({ paths: [created[0].path, created[1].path, created[2].path, created[0].path] })).toEqual({ deleted: 2, failed: 1 })
+    expect(trashed).toEqual([created[0].path, created[2].path])
+    expect(service.getState().backups.map((backup) => backup.path)).toEqual([created[3].path, created[1].path])
+    expect(await service.deleteBackups({ paths: [created[0].path] })).toEqual({ deleted: 1, failed: 0 })
+  })
+
+  it('recusa o pedido inteiro se um caminho não for um backup da pasta', async () => {
+    const { root, service } = setup()
+    const backup = await service.createBackup()
+    const outside = join(root, 'data', 'library.sqlite')
+    for (const path of [outside, join(root, 'fora.auri-backup'), join(root, 'backups', '..', 'fora.auri-backup'), join(root, 'backups', 'sub', 'x.auri-backup'), join(root, 'backups', 'nota.txt')]) {
+      await expect(service.deleteBackups({ paths: [backup.path, path] })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
+    }
+    await expect(service.deleteBackups({ paths: [] })).rejects.toBeTruthy()
+    expect(existsSync(backup.path)).toBe(true)
+    expect(existsSync(outside)).toBe(true)
+  })
+
   it('cria e valida um .auri-backup com manifesto Auri, banco, preferências, assets e checksums', async () => {
     const { paths, fixture, settings, service } = setup()
     createMinimalWork(fixture)

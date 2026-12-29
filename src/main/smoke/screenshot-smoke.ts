@@ -231,21 +231,18 @@ export function registerScreenshotSmoke(mainWindow: BrowserWindow): void {
           if (!create) return reject(new Error('Botão Criar backup ausente.'))
           create.click()
           const started = Date.now()
-          let managerOpened = false
           let triggerClicked = false
           const check = () => {
-            const manager = find(settings, 'Gerenciar backups')
-            if (!managerOpened && manager && !create.disabled) { managerOpened = true; manager.click() }
-            const trigger = document.querySelector('dialog[open] .backup-manager-list .backup-item-menu button[aria-haspopup="menu"]')
-            if (trigger && !triggerClicked) {
+            const trigger = document.querySelector('.backup-manager-list .backup-item-menu button[aria-haspopup="menu"]')
+            if (trigger && !triggerClicked && !create.disabled) {
               triggerClicked = true
               requestAnimationFrame(() => requestAnimationFrame(() => trigger.click()))
             }
-            const remove = document.querySelector('dialog[open] .backup-item-menu__popover button.is-danger:not(:disabled)')
+            const remove = document.querySelector('.backup-item-menu__popover button.is-danger:not(:disabled)')
             if (remove) { remove.click(); resolve(true) }
             else if (Date.now() - started > 5000) reject(new Error('Modal visual de exclusão de backup não abriu. ' + JSON.stringify({
-              managerOpened, triggerClicked, openDialogs: Array.from(document.querySelectorAll('dialog[open] h2'), (heading) => heading.textContent),
-              backupActions: Array.from(document.querySelectorAll('dialog[open] [role="menu"] button'), (button) => button.textContent.trim())
+              triggerClicked, openDialogs: Array.from(document.querySelectorAll('dialog[open] h2'), (heading) => heading.textContent),
+              backupActions: Array.from(document.querySelectorAll('[role="menu"] button'), (button) => button.textContent.trim())
             })))
             else setTimeout(check, 50)
           }
@@ -277,13 +274,8 @@ export function registerScreenshotSmoke(mainWindow: BrowserWindow): void {
           confirm?.click()
           const started = Date.now()
           const check = () => {
-            if (!document.querySelector('dialog[open]:has(.backup-dialog-context)')) {
-              const manager = document.querySelector('dialog[open]:has(.backup-manager-list)')
-              const close = Array.from(manager?.querySelectorAll('button') ?? []).find((button) => button.textContent.trim() === 'Fechar')
-              close?.click()
-              if (!manager) return resolve(true)
-            }
-            if (Date.now() - started > 5000) reject(new Error('Confirmação ou gerenciador de backups não fechou.'))
+            if (!document.querySelector('dialog[open]')) return resolve(true)
+            if (Date.now() - started > 5000) reject(new Error('Confirmação de backup não fechou.'))
             else setTimeout(check, 50)
           }
           check()

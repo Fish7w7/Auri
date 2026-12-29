@@ -35,12 +35,15 @@ export interface BackupState {
   backups: BackupRecord[]
 }
 
+export interface BackupDeleteResult { deleted: number; failed: number }
+
 export interface BackupApi {
   backup: {
     state(): Promise<BackupState>
     create(): Promise<BackupRecord>
     chooseDirectory(): Promise<BackupState | null>
-    delete(request: { path: string }): Promise<void>
+    /** Vai para a Lixeira do Windows. */
+    deleteMany(request: { paths: string[] }): Promise<BackupDeleteResult>
     chooseRestore(): Promise<BackupPreview | null>
     restore(request: { path: string }): Promise<void>
     openFolder(): Promise<void>
