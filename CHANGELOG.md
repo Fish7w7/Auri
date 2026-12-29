@@ -1,3 +1,9 @@
+# Próxima versão — em desenvolvimento
+
+### Novidades
+
+- **Introdução com as suas capas.** Na primeira abertura do dia, as capas das leituras mais recentes formam um corredor, fecham-se no símbolo do Auri e ele se abre para a Home. Nas outras aberturas, uma versão curta só com o símbolo. As duas são mais rápidas que a anterior e podem ser puladas com **Esc**.
+
 # Auri 1.18.0 — Adicionar com tudo à vista
 
 ### Novidades

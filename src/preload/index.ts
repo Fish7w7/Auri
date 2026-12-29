@@ -16,6 +16,7 @@ const auriApi = Object.freeze<AuriApi>({
 
 contextBridge.exposeInMainWorld('auri', auriApi)
 contextBridge.exposeInMainWorld('auriStartup', {
-  cinematic: process.argv.includes('--auri-cinematic-intro'),
+  intro: process.argv.includes('--auri-intro=full') ? 'full' : process.argv.includes('--auri-intro=short') ? 'short' : null,
+  loadIntroCovers: (): Promise<string[]> => ipcRenderer.invoke(IPC_CHANNELS.startup.introCovers),
   waitForServices: (): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.startup.waitForServices)
 })

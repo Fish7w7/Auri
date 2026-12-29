@@ -2,16 +2,17 @@ import { join } from 'node:path'
 import { BrowserWindow, dialog, shell } from 'electron'
 import { APP_BRAND } from '@shared/constants/app-branding'
 import { IPC_CHANNELS } from '@shared/constants/ipc-channels'
+import type { StartupIntroKind } from '@shared/startup-intro'
 
 export interface MainWindowOptions {
   showWhenReady?: boolean | (() => boolean)
   keepRenderingWhenHidden?: boolean
-  cinematicIntro?: boolean
+  intro?: { kind: StartupIntroKind; loadCovers(): Promise<string[]> } | null
   servicesReady?: Promise<boolean>
 }
 
 export function createMainWindow({
-  showWhenReady = true, keepRenderingWhenHidden = false, cinematicIntro = false, servicesReady
+  showWhenReady = true, keepRenderingWhenHidden = false, intro = null, servicesReady
 }: MainWindowOptions = {}): BrowserWindow {
   const window = new BrowserWindow({
     title: APP_BRAND.name,
@@ -30,7 +31,7 @@ export function createMainWindow({
     },
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
-      additionalArguments: cinematicIntro ? ['--auri-cinematic-intro'] : [],
+      additionalArguments: intro ? [`--auri-intro=${intro.kind}`] : [],
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -41,6 +42,9 @@ export function createMainWindow({
 
   window.webContents.ipc.handle(IPC_CHANNELS.startup.waitForServices, (event) =>
     event.senderFrame === window.webContents.mainFrame ? servicesReady ?? true : false
+  )
+  window.webContents.ipc.handle(IPC_CHANNELS.startup.introCovers, (event) =>
+    event.senderFrame === window.webContents.mainFrame && intro ? intro.loadCovers() : []
   )
 
   if (showWhenReady) {

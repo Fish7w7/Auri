@@ -89,12 +89,12 @@ describe('runtime do processo principal', () => {
     }))
     const runtime = new MainProcessRuntime(createApp() as never, environment)
     const startup = runtime.start()
-    const { cinematicIntro, servicesReady } = dependencies.windowController.create.mock.calls[0][0]
+    const { intro, servicesReady } = dependencies.windowController.create.mock.calls[0][0]
     const ready = vi.fn()
     void servicesReady.then(ready)
     await Promise.resolve()
 
-    expect(cinematicIntro).toBe(true)
+    expect(intro).toMatchObject({ kind: 'short', loadCovers: expect.any(Function) })
     expect(registerIpcHandlers).not.toHaveBeenCalled()
     expect(ready).not.toHaveBeenCalled()
     finishContext()

@@ -10,6 +10,8 @@ import { DesktopCommandService } from '../services/desktop-command-service'
 import { ChapterAutoCheckService } from '../services/chapter-tracking/chapter-auto-check'
 import { showNewChaptersNotification } from '../windows/chapter-notifications'
 import { readStoredSettings } from '../services/settings-service'
+import { StartupIntroStore } from '../app/startup-intro'
+import type { MainWindowOptions } from '../windows/create-main-window'
 import { MainWindowController } from '../windows/main-window-controller'
 import type { MainProcessEnvironment } from './environment'
 import { startApplicationBackgroundTasks } from './background-tasks'
@@ -26,6 +28,7 @@ export class MainProcessRuntime {
   private removeChapterEvents: (() => void) | null = null
   private unregisterIpc: (() => void) | null = null
   private smoke: SmokeRuntime | null = null
+  private introStore: StartupIntroStore | null = null
   private disposed = false
   private startupFailed = false
   private resolveServices!: (ready: boolean) => void
@@ -45,7 +48,7 @@ export class MainProcessRuntime {
         this.windowController = new MainWindowController(this.app)
         this.windowController.create({
           showWhenReady: () => !this.disposed && !this.startupFailed,
-          cinematicIntro: this.isCinematicIntroEnabled(),
+          intro: this.prepareIntro(),
           servicesReady: this.servicesReady
         })
       }
@@ -79,6 +82,7 @@ export class MainProcessRuntime {
         keepRenderingWhenHidden: this.environment.isApplicationSmoke || this.environment.isScreenshotSmoke || this.environment.isSettingsScrollSmoke
       })
       this.resolveServices(true)
+      this.rememberIntroWorks()
 
       if (!this.environment.isAutomatedRuntime) {
         const desktop = new DesktopCommandService(
@@ -157,6 +161,7 @@ export class MainProcessRuntime {
     this.removeChapterEvents = null
     this.windowController?.beginQuit()
     this.unregisterIpc?.()
+    this.rememberIntroWorks()
     this.context?.dispose()
     this.windowController?.dispose()
     this.bridge = null
@@ -166,11 +171,22 @@ export class MainProcessRuntime {
     this.smoke = null
   }
 
-  private isCinematicIntroEnabled(): boolean {
+  private prepareIntro(): MainWindowOptions['intro'] {
+    const userData = this.app.getPath('userData')
+    this.introStore = new StartupIntroStore(userData)
     try {
-      return readStoredSettings(join(this.app.getPath('userData'), 'settings.json')).cinematicIntro
-    } catch {
-      return true
-    }
+      if (!readStoredSettings(join(userData, 'settings.json')).cinematicIntro) return null
+    } catch { /* sem preferências legíveis, vale o padrão: com abertura */ }
+    const store = this.introStore
+    return { kind: store.kind(), loadCovers: () => store.loadCovers() }
+  }
+
+  /** Deixa pronta a lista de obras da próxima abertura, que começa antes de o banco abrir. */
+  private rememberIntroWorks(): void {
+    if (!this.context || this.environment.isAutomatedRuntime) return
+    try {
+      this.introStore ??= new StartupIntroStore(this.app.getPath('userData'))
+      this.introStore.remember(this.context.services.library.queryWorks({}))
+    } catch { /* a abertura é decorativa e não pode interromper o app */ }
   }
 }

@@ -10,6 +10,12 @@ O processo principal do Auri usa um entrypoint mínimo. `src/main/index.ts` conf
 4. Em execução normal, `startDesktopBridge` compõe os handlers do Protocol, carrega a identidade local e inicia o Named Pipe autenticado.
 5. Em execuções de smoke, os runners são carregados dinamicamente e não participam do caminho normal de produção.
 
+### Introdução
+
+A janela abre antes do contexto, então a introdução não pode consultar o banco. `StartupIntroStore` guarda em `data/startup-intro.json` os identificadores das leituras recentes, sem títulos, ao terminar de abrir e ao encerrar. Na abertura seguinte, o Main escolhe a versão completa (primeira do dia, com pelo menos seis capas remotas em cache) ou a curta, e o Renderer pede as imagens por um canal próprio da janela. Se elas não chegarem em 700 ms, vale a curta. Falhas nesse caminho nunca interrompem a inicialização.
+
+Obras ocultas da Home, abandonadas ou na Lixeira ficam de fora. Com a introdução desligada ou movimento reduzido no Windows, aparece só o símbolo até a biblioteca ficar pronta.
+
 ## Responsabilidades
 
 - `application/environment.ts`: argumentos e configuração obrigatória antes do acesso a paths dependentes do Electron.

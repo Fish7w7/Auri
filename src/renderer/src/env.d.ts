@@ -1,12 +1,14 @@
 /// <reference types="vite/client" />
 
 import type { AuriApi } from '@shared/contracts'
+import type { StartupIntroKind } from '@shared/startup-intro'
 
 declare global {
   interface Window {
     auri: AuriApi
     auriStartup?: {
-      cinematic: boolean
+      intro: StartupIntroKind | null
+      loadIntroCovers(): Promise<string[]>
       waitForServices(): Promise<boolean>
     }
   }

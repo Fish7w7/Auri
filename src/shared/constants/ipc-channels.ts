@@ -1,5 +1,5 @@
 export const IPC_CHANNELS = {
-  startup: { waitForServices: 'auri:startup:wait-for-services' },
+  startup: { waitForServices: 'auri:startup:wait-for-services', introCovers: 'auri:startup:intro-covers' },
   browserExtension: {
     getStatus: 'auri:browser-extension:status',
     openEdgeStore: 'auri:browser-extension:edge-store',

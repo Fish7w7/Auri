@@ -1,118 +1,85 @@
-@property --auri-aperture {
-  syntax: "<length>";
-  initial-value: 0px;
-  inherits: false;
-}
-
 .startup-intro {
-  --exit-duration: 760ms;
+  --mark: clamp(140px, 37cqh, 300px);
   position: absolute;
   z-index: 19;
   inset: var(--titlebar-height) 0 0;
   overflow: hidden;
   isolation: isolate;
+  container-type: size;
   color: var(--brand-ivory);
-  background: var(--brand-navy-900);
 }
 
 .startup-intro__scene {
-  --ink: 1;
-  --title: 1;
-  --exposure: .45;
   position: absolute;
   inset: 0;
-  container-type: size;
-  background:
-    radial-gradient(ellipse at 45% 37%, #192438 0%, var(--brand-navy-900) 67%),
-    var(--brand-navy-900);
+  overflow: hidden;
+  background: radial-gradient(ellipse 75% 70% at 50% 43%, #15213a, #0a101c 64%, var(--brand-navy-900));
 }
 
-.startup-intro[data-phase="film"] .startup-intro__scene {
-  --ink: 0;
-  --title: 0;
-}
+/* Enquanto as capas são lidas, só o fundo aparece. */
+.startup-intro[data-film="loading"] :is(.startup-intro__mark, .startup-intro__title) { opacity: 0; }
+.startup-intro[data-film="loading"] .startup-intro__light { opacity: .35; }
+
+.startup-intro__light,
+.startup-intro__hall,
+.startup-intro__shade,
+.startup-intro__ink { position: absolute; inset: 0; }
 
 .startup-intro__light {
-  position: absolute;
-  inset: 0;
-  opacity: var(--exposure);
-  background:
-    radial-gradient(ellipse 43% 28% at 50% 43%, rgb(216 183 106 / 21%), transparent 86%),
-    radial-gradient(ellipse 50% 50% at 27% 16%, rgb(85 111 151 / 30%), transparent),
-    linear-gradient(147deg, transparent 26%, rgb(138 163 200 / 8%) 41%, transparent 61%);
+  background: radial-gradient(ellipse 27% 40% at 50% 43%, rgb(232 158 52 / 17%), rgb(214 140 48 / 6%) 55%, transparent);
 }
 
-.startup-intro__canvas {
+.startup-intro__card {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.startup-intro__seal {
-  position: absolute;
-  top: 43%;
   left: 50%;
-  width: clamp(100px, 23.5cqh, 174px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%) scale(calc(.92 + var(--ink) * .08));
-  filter: drop-shadow(0 0 34px rgb(216 183 106 / 19%));
+  overflow: hidden;
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
 }
 
-.startup-intro__rim {
+.startup-intro__card img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.startup-intro__shade { background: var(--brand-navy-900); }
+.startup-intro__ink { background: #f3e8c9; opacity: 0; }
+
+.startup-intro__mark {
   position: absolute;
-  inset: 0;
-  border: 1px solid rgb(216 183 106 / 39%);
-  border-radius: 22%;
-  background: linear-gradient(142deg, rgb(216 183 106 / 24%), transparent 48%);
-  mask-image: linear-gradient(126deg, #000 calc(var(--ink) * 150% - 48%), transparent calc(var(--ink) * 150% - 2%));
+  top: calc(43% - var(--mark) / 2);
+  left: calc(50% - var(--mark) / 2);
+  width: var(--mark);
+  height: var(--mark);
+  overflow: visible;
+  transform-origin: 50% 31%;
 }
 
-.startup-intro__rim img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  user-select: none;
+.startup-intro__mark path { fill: none; stroke: #f3e8c9; stroke-width: 70; stroke-linecap: round; stroke-dasharray: 1; }
+.startup-intro__mark circle { fill: var(--brand-ivory); }
+
+.startup-intro__glow {
+  position: absolute;
+  top: calc(43% - var(--mark) * .7);
+  left: calc(50% - var(--mark) * .7);
+  width: calc(var(--mark) * 1.4);
+  height: calc(var(--mark) * 1.4);
+  opacity: 0;
+  background: radial-gradient(circle, rgb(216 183 106 / 34%), transparent 62%);
 }
 
 .startup-intro__title {
   position: absolute;
-  top: calc(43% + clamp(50px, 11.75cqh, 87px) + 20px);
+  top: calc(43% + var(--mark) * .34);
   left: 50%;
   width: max-content;
   max-width: 95%;
   text-align: center;
-  transform: translate(-50%, calc((1 - var(--title)) * 14px));
-  opacity: var(--title);
-  clip-path: inset(0 0 calc((1 - var(--title)) * 100%) 0);
+  transform: translate(-50%, 0);
 }
 
-.startup-intro__title h1 {
-  margin: 0;
-  font: 400 clamp(3rem, 9.7cqh, 4.75rem)/.98 Georgia, serif;
-  letter-spacing: .035em;
-  color: var(--brand-ivory);
-}
+.startup-intro__title h1 { margin: 0; font: 400 clamp(2.8rem, 9.2cqh, 4.75rem)/1 Georgia, serif; letter-spacing: .03em; color: var(--brand-ivory); }
+.startup-intro__title p { margin: .95rem 0 0; font-size: .92rem; font-weight: 500; color: var(--brand-champagne); }
 
-.startup-intro__title p {
-  margin: 15px 0 0;
-  font-size: .82rem;
-  font-weight: 650;
-  letter-spacing: .21em;
-  text-transform: uppercase;
-  color: var(--brand-champagne);
-}
-
-.startup-intro__title p::before {
-  content: "";
-  display: block;
-  width: 28px;
-  height: 1px;
-  margin: 0 auto 13px;
-  background: var(--brand-gold);
-  transform: scaleX(var(--title));
-}
+.startup-intro__edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.startup-intro__edges path { fill: none; stroke: var(--brand-gold); stroke-width: 1.5; opacity: 0; }
 
 .startup-intro__status,
 .startup-intro__skip {
@@ -122,11 +89,7 @@
   font-size: .875rem;
 }
 
-.startup-intro__status {
-  width: 100%;
-  color: var(--text-secondary);
-  text-align: center;
-}
+.startup-intro__status { width: 100%; color: var(--text-secondary); text-align: center; }
 
 .startup-intro__skip {
   right: clamp(20px, 4vw, 52px);
@@ -140,33 +103,4 @@
 
 .startup-intro__skip:hover { background: var(--brand-navy-500); }
 .startup-intro__skip kbd { margin-left: 7px; color: var(--brand-champagne); }
-
-.startup-intro[data-skipped] { --exit-duration: 450ms; }
-
-.startup-intro[data-phase="reveal"] {
-  mask-image: radial-gradient(circle at 50% 43%, transparent calc(var(--auri-aperture) - 9vmin), #000 var(--auri-aperture));
-  animation: auri-library-reveal var(--exit-duration) cubic-bezier(.46, .03, .34, 1) both;
-}
-
-.startup-intro[data-phase="reveal"] .startup-intro__scene {
-  transform-origin: 50% 43%;
-  animation: auri-camera-in var(--exit-duration) cubic-bezier(.33, .02, .44, 1) both;
-}
-
 .startup-intro[data-phase="reveal"] .startup-intro__skip { visibility: hidden; }
-
-@keyframes auri-library-reveal {
-  from { --auri-aperture: 0px; }
-  to { --auri-aperture: 105vmax; }
-}
-
-@keyframes auri-camera-in {
-  from { transform: scale(1); }
-  to { transform: scale(1.23); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .startup-intro,
-  .startup-intro__scene { animation: none !important; }
-  .startup-intro__canvas { display: none; }
-}

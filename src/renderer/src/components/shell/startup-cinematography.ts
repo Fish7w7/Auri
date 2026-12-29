@@ -1,207 +1,160 @@
-export const INTRO_PLAY_MS = 3650
+import type { StartupIntroKind } from '@shared/startup-intro'
 
-const TAU = 2 * Math.PI
-const IVORY = '247, 240, 218'
-const GOLD = '216, 183, 106'
-const mix = (from: number, to: number, t: number) => from + (to - from) * t
+/** Tempos em segundos. As capas formam o corredor, fecham-se nas hastes e o símbolo se abre. */
+export const INTRO_TIMES = {
+  full: { gather: 0.88, mark: 1.58, title: 1.72, hold: 2.3, reveal: 0.62 },
+  short: { gather: 0, mark: 0.05, title: 0.22, hold: 0.72, reveal: 0.5 }
+} as const satisfies Record<StartupIntroKind, Record<string, number>>
+
+/** Traços do auri-icon.svg oficial, no viewBox de 1024. */
+export const MARK = { left: 'M364,715 L512,317', right: 'M660,715 L512,317', dot: { cx: 512, cy: 211, r: 20 }, stroke: 70 } as const
+const HALF = (660 - 512) / 1024
+const APEX_Y = (317 - 512) / 1024
+const FOOT_Y = (715 - 512) / 1024
+const STROKE = MARK.stroke / 1024
+const LEAN = Math.atan2(HALF, FOOT_Y - APEX_Y) * 180 / Math.PI
+const LEG = Math.hypot(HALF, FOOT_Y - APEX_Y)
+const FRAMES_PER_SECOND = 50
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
+const mix = (from: number, to: number, t: number) => from + (to - from) * t
+const cue = (time: number, from: number, to: number) => clamp((time - from) / (to - from))
 const smooth = (t: number) => t * t * (3 - 2 * t)
-const cue = (time: number, from: number, to: number) => smooth(clamp((time - from) / (to - from)))
+const easeOut = (t: number) => 1 - (1 - t) ** 3
+const easeInOut = (t: number) => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
 
-type Point = { x: number; y: number }
-type Surface = (u: number, v: number) => Point
+export interface IntroStage { width: number; height: number }
+export interface IntroCard { side: -1 | 1; depth: number; perSide: number }
 
-let seed = 1515
-function sample(): number {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-  return seed / 4294967296
+export function introLayout({ width, height }: IntroStage) {
+  const unit = height / 770
+  const mark = Math.min(300, Math.max(140, height * 0.37))
+  return { unit, mark, centerX: width / 2, centerY: height * 0.43, cardWidth: 172 * unit, cardHeight: 245 * unit }
 }
 
-const motes = Array.from({ length: 108 }, (_, i) => ({
-  phase: sample() * TAU,
-  entry: sample() * 0.76,
-  depth: sample(),
-  side: i % 2 ? 1 : -1,
-  size: 0.38 + sample() ** 2 * 1.8
-}))
-
-// Coordinates in the viewBox of the official auri-icon.svg.
-function sealPoint(index: number, fraction: number, size: number): Point {
-  const dot = index % 13 === 0
-  const x = dot ? 512 + Math.cos(fraction * TAU) * 20 : mix(index % 2 ? 364 : 660, 512, fraction)
-  const y = dot ? 211 + Math.sin(fraction * TAU) * 20 : mix(715, 317, fraction)
-  return { x: (x / 1024 - 0.5) * size, y: (y / 1024 - 0.5) * size }
+/** Índices pares à esquerda e ímpares à direita, do mais próximo ao mais distante. */
+export function introCard(index: number, total: number): IntroCard {
+  return { side: index % 2 ? 1 : -1, depth: Math.floor(index / 2), perSide: Math.floor(total / 2) }
 }
 
-function trace(context: CanvasRenderingContext2D, points: Point[]): void {
-  context.beginPath()
-  context.moveTo(points[0].x, points[0].y)
-  for (let i = 1; i < points.length; i++) context.lineTo(points[i].x, points[i].y)
-}
-
-function drawLeaf(context: CanvasRenderingContext2D, surface: Surface, light: number, alpha: number, ruled: boolean): void {
-  const top = Array.from({ length: 13 }, (_, i) => surface(i / 12, 0))
-  const bottom = Array.from({ length: 13 }, (_, i) => surface(1 - i / 12, 1))
-  const gutter = surface(0, 0.5)
-  const edge = surface(1, 0.5)
-  const paper = context.createLinearGradient(gutter.x, gutter.y, edge.x, edge.y)
-  paper.addColorStop(0, '#212333')
-  paper.addColorStop(0.18, ruled ? '#4f4840' : '#242c3e')
-  paper.addColorStop(0.58, ruled ? '#857553' : '#373b42')
-  paper.addColorStop(0.9, ruled ? '#b1a17b' : '#565044')
-  paper.addColorStop(1, ruled ? '#625642' : '#393547')
-
-  context.globalAlpha = alpha
-  trace(context, [...top, ...bottom])
-  context.closePath()
-  context.fillStyle = paper
-  context.fill()
-  context.lineWidth = ruled ? 0.9 : 0.65
-  context.strokeStyle = `rgba(${GOLD}, ${0.25 + 0.54 * light})`
-  context.stroke()
-
-  if (!ruled) return
-  for (let row = 0; row < 13; row++) {
-    const y = 0.19 + row * 0.051
-    const end = row % 4 === 3 ? 0.63 : 0.82 + Math.sin(row * 8) * 0.04
-    trace(context, Array.from({ length: 7 }, (_, i) => surface(mix(0.15, end, i / 6), y)))
-    context.lineWidth = row === 0 ? 1.15 : 0.7
-    context.strokeStyle = row === 0 ? `rgba(${IVORY}, .61)` : 'rgba(18, 24, 36, .63)'
-    context.stroke()
+export function cardPose(card: IntroCard, time: number, stage: IntroStage) {
+  const { unit, mark, cardWidth, cardHeight } = introLayout(stage)
+  const times = INTRO_TIMES.full
+  const order = card.perSide - 1 - card.depth
+  const enter = easeOut(cue(time, order * 0.05, order * 0.05 + 0.62))
+  const push = smooth(cue(time, 0, 1.5))
+  // Cada parede se fecha como as páginas de um livro: as de trás primeiro, a da frente por cima.
+  const start = times.gather - 0.08 + order * 0.03
+  const fly = easeInOut(cue(time, start, start + 0.6))
+  const thin = smooth(cue(fly, 0.3, 0.97))
+  const hallZ = (170 - card.depth * 395 - (1 - enter) * 520 + push * 150) * unit
+  const x = mix(card.side * 318 * unit, card.side * HALF / 2 * mark, fly)
+  const y = mix((card.depth % 2 ? 10 : -10) * unit, (FOOT_Y + APEX_Y) / 2 * mark, fly) - Math.sin(fly * Math.PI) * 34 * unit
+  const scaleX = mix(1, STROKE * mark / cardWidth, thin)
+  const scaleY = mix(1, (LEG + STROKE) * mark / cardHeight, thin)
+  const radius = mix(9 * unit, STROKE * mark / 2, thin)
+  return {
+    x, y, z: mix(hallZ, 0, fly),
+    rotateY: mix(-card.side * 57, 0, smooth(cue(fly, 0, 0.7))),
+    rotateZ: mix(0, -card.side * LEAN, smooth(cue(fly, 0.05, 0.6))),
+    scaleX, scaleY,
+    opacity: enter * (1 - cue(time, times.mark + 0.02, times.mark + 0.14)),
+    shade: mix(mix(0.62, 0, cue(hallZ, -2100 * unit, 60 * unit)), 0, fly),
+    ink: smooth(cue(fly, 0.8, 1)),
+    radius: `${(radius / scaleX).toFixed(2)}px / ${(radius / scaleY).toFixed(2)}px`
   }
 }
 
-export function createIntroScene(canvas: HTMLCanvasElement, scene: HTMLElement): ((seconds: number) => void) | undefined {
-  const context = canvas.getContext('2d', { alpha: true })
-  if (!context) return
-  let width = 0
-  let height = 0
-  let pixelRatio = 1
+/** Porta triangular que nasce entre as hastes e cresce até cobrir a janela. */
+export function revealDoor(progress: number, { width, height }: IntroStage) {
+  const { mark, centerX, centerY } = introLayout({ width, height })
+  const open = easeInOut(clamp(progress))
+  const apexY = mix(centerY + APEX_Y * mark, -height * 1.1, open)
+  const reach = (height - apexY) * Math.max(1.25, width / height * 0.62) * open
+  return { apexX: centerX, apexY, left: centerX - reach, right: centerX + reach }
+}
 
-  return (time) => {
-    const w = canvas.clientWidth
-    const h = canvas.clientHeight
-    if (!w || !h) return
-    const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(2_000_000 / (w * h)))
-    if (w !== width || h !== height || ratio !== pixelRatio) {
-      width = w
-      height = h
-      pixelRatio = ratio
-      canvas.width = Math.round(w * ratio)
-      canvas.height = Math.round(h * ratio)
-    }
+function sample(seconds: number, frame: (time: number) => Keyframe): Keyframe[] {
+  const count = Math.max(2, Math.ceil(seconds * FRAMES_PER_SECOND) + 1)
+  return Array.from({ length: count }, (_, index) => frame(seconds * index / (count - 1)))
+}
 
-    const focus = cue(time, 0.2, 3.45)
-    const unfold = cue(time, 0.72, 1.68)
-    const release = cue(time, 2.13, 3.12)
-    const seal = cue(time, 2.64, 3.27)
-    const scale = Math.min(w / 1060, h / 645) * mix(0.88, 1.1, focus)
-    const centerY = h * 0.43
-    const sealSize = Math.max(100, Math.min(174, h * 0.235))
-    scene.style.setProperty('--ink', seal.toFixed(3))
-    scene.style.setProperty('--title', cue(time, 2.99, 3.56).toFixed(3))
-    scene.style.setProperty('--exposure', (0.24 + unfold * 0.63 - release * 0.24).toFixed(3))
-    context.setTransform(ratio, 0, 0, ratio, 0, 0)
-    context.clearRect(0, 0, w, h)
-    context.translate(w / 2, centerY)
-    context.lineCap = 'round'
+const px = (value: number) => `${value.toFixed(2)}px`
 
-    const yaw = mix(-0.39, 0.15, focus)
-    const pitch = mix(0.83, 0.58, focus)
-    const cosY = Math.cos(yaw)
-    const sinY = Math.sin(yaw)
-    const cosP = Math.cos(pitch)
-    const sinP = Math.sin(pitch)
-    const project = (x: number, y: number, z: number): Point => {
-      const across = x * cosY - z * sinY
-      const depth = x * sinY + z * cosY
-      const vertical = y * cosP - depth * sinP
-      const perspective = 870 / (870 - (y * sinP + depth * cosP))
-      return { x: across * perspective * scale, y: vertical * perspective * scale }
-    }
-    const leaf = (angle: number, elevation: number, curl: number): Surface => {
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      return (u, v) => project(
-        cos * u * 222,
-        (v - 0.5) * 290 * (1 - 0.065 * u),
-        elevation + sin * u * 222 + Math.sin(u * Math.PI) * curl
-      )
-    }
-
-    // Two currents of dust cross the binding. Wider motes pass closer to the lens.
-    for (const mote of motes) {
-      const travel = clamp((time - mote.entry) / 2.55)
-      const orbit = mote.phase + travel * (2.15 + mote.depth * 2.7)
-      const radius = mix(615, 25, smooth(travel)) * (0.4 + mote.depth * 0.7)
-      const x = (mote.side * radius + Math.cos(orbit) * (68 + radius * 0.23)) * scale
-      const y = (Math.sin(orbit) * (24 + radius * 0.38) + (mote.depth - 0.5) * 135) * scale
-      const brightness = cue(time, mote.entry, mote.entry + 0.35) * (1 - release * 0.91)
-      const size = mote.size * scale
-      context.globalAlpha = brightness * (0.25 + mote.depth * 0.68)
-      context.strokeStyle = mote.size > 1.4 ? '#f7f0da' : '#d8b76a'
-      context.lineWidth = Math.max(0.65, size)
-      context.beginPath()
-      context.moveTo(x, y)
-      context.lineTo(x + mote.side * size * (1 + 4 * travel), y + Math.cos(orbit) * size * 1.3)
-      context.stroke()
-    }
-
-    const paperAlpha = cue(time, 0.58, 1.2) * (1 - cue(time, 2.27, 2.87))
-    if (paperAlpha > 0.002) {
-      const angle = mix(1.23, 0.12, unfold)
-      for (let layer = 0; layer < 4; layer++) {
-        const elevation = -21 + layer * 5
-        drawLeaf(context, leaf(Math.PI - angle, elevation, 9), unfold, paperAlpha, layer === 3)
-        drawLeaf(context, leaf(angle, elevation, 15), unfold, paperAlpha, layer === 3)
-      }
-      for (let turn = 0; turn < 4; turn++) {
-        const start = 1.04 + turn * 0.235
-        const turning = cue(time, start, start + 0.92)
-        const lifted = Math.sin(turning * Math.PI)
-        if (lifted < 0.01) continue
-        const sweep = mix(Math.PI - angle, angle, turning)
-        drawLeaf(context, leaf(sweep, 2 + turn * 3, 12 + 44 * lifted), lifted, paperAlpha * smooth(clamp(lifted * 3)), true)
-      }
-      const spine = leaf(angle, 0, 0)
-      context.globalAlpha = paperAlpha
-      trace(context, [spine(0, 0), spine(0, 1)])
-      context.strokeStyle = `rgba(${GOLD}, .82)`
-      context.lineWidth = 1.35
-      context.stroke()
-    }
-
-    // Lines of ink lift from the sheet and gather on the two strokes and dot of the Auri seal.
-    if (time > 1.94 && time < 3.45) {
-      for (let line = 0; line < 32; line++) {
-        const start = 1.94 + (line % 11) * 0.048
-        const flight = cue(time, start, start + 0.91)
-        const visibility = cue(time, start, start + 0.19) * (1 - cue(time, start + 0.76, start + 1.02))
-        if (visibility < 0.005) continue
-        const surface = leaf(line % 2 ? Math.PI - 0.13 : 0.13, 0, 16)
-        const row = 0.15 + ((line * 7) % 28) / 39
-        const filament = Array.from({ length: 9 }, (_, index) => {
-          const fraction = index / 8
-          const from = surface(mix(0.15, 0.89, fraction), row)
-          const to = sealPoint(line, 0.12 + 0.8 * fraction, sealSize)
-          const lift = Math.sin(flight * Math.PI)
-          return {
-            x: mix(from.x, to.x, flight) + lift * Math.sin(fraction * 2.7 + line) * 61 * scale,
-            y: mix(from.y, to.y, flight) - lift * (28 + (line % 7) * 11) * scale
-          }
-        })
-        trace(context, filament)
-        context.globalAlpha = visibility * 0.17
-        context.lineWidth = 5 * scale
-        context.strokeStyle = '#d8b76a'
-        context.stroke()
-        context.globalAlpha = visibility * 0.86
-        context.lineWidth = 0.92 * scale
-        context.strokeStyle = line % 3 ? '#d8b76a' : '#f7f0da'
-        context.stroke()
-      }
-    }
-
-    context.globalAlpha = 1
+/**
+ * Os quadros são calculados de uma vez e entregues ao compositor: a Home é montada por trás
+ * durante a cena, e uma animação por requestAnimationFrame engasgaria junto com ela.
+ */
+export function playIntroFilm(root: HTMLElement, kind: StartupIntroKind): Animation[] {
+  const stage = { width: root.clientWidth, height: root.clientHeight }
+  const { unit, mark, centerY, cardWidth, cardHeight } = introLayout(stage)
+  const times = INTRO_TIMES[kind]
+  const animations: Animation[] = []
+  const play = (element: Element | null, frame: (time: number) => Keyframe) => {
+    if (element) animations.push(element.animate(sample(times.hold, frame), { duration: times.hold * 1000, fill: 'both' }))
   }
+
+  const hall = root.querySelector<HTMLElement>('.startup-intro__hall')
+  if (hall && kind === 'full') {
+    hall.style.perspective = px(1000 * unit)
+    hall.style.perspectiveOrigin = `50% ${px(centerY)}`
+    const cards = hall.querySelectorAll<HTMLElement>('.startup-intro__card')
+    cards.forEach((element, index) => {
+      const card = introCard(index, cards.length)
+      const pose = (time: number) => cardPose(card, time, stage)
+      Object.assign(element.style, { width: px(cardWidth), height: px(cardHeight), top: px(centerY - cardHeight / 2), marginLeft: px(-cardWidth / 2), zIndex: String(card.perSide - card.depth) })
+      play(element, (time) => {
+        const at = pose(time)
+        return { opacity: at.opacity, transform: `translate3d(${px(at.x)}, ${px(at.y)}, ${px(at.z)}) rotateY(${at.rotateY.toFixed(2)}deg) rotateZ(${at.rotateZ.toFixed(2)}deg) scale(${at.scaleX.toFixed(4)}, ${at.scaleY.toFixed(4)})` }
+      })
+      play(element, (time) => ({ borderRadius: pose(time).radius }))
+      play(element.querySelector('.startup-intro__shade'), (time) => ({ opacity: pose(time).shade }))
+      play(element.querySelector('.startup-intro__ink'), (time) => ({ opacity: pose(time).ink }))
+    })
+  }
+
+  const full = kind === 'full'
+  play(root.querySelector('.startup-intro__light'), (time) => ({ opacity: full ? mix(0.35, 1, smooth(cue(time, 0.5, times.mark + 0.15))) : mix(0.4, 1, smooth(cue(time, 0, 0.4))) }))
+  play(root.querySelector('.startup-intro__mark'), (time) => ({ opacity: full ? cue(time, times.mark - 0.05, times.mark + 0.08) : 1 }))
+  play(root.querySelector('.startup-intro__glow'), (time) => ({ opacity: full ? Math.sin(Math.PI * cue(time, times.mark - 0.1, times.mark + 0.55)) : 0 }))
+  if (!full) for (const leg of root.querySelectorAll('.startup-intro__mark path')) play(leg, (time) => {
+    const drawn = easeOut(cue(time, times.mark, times.mark + 0.34))
+    return { strokeDashoffset: 1 - drawn, opacity: drawn > 0.01 ? 1 : 0 }
+  })
+  const dotStart = times.mark + (full ? 0.04 : 0.2)
+  play(root.querySelector('.startup-intro__mark circle'), (time) => {
+    const drop = cue(time, dotStart, dotStart + (full ? 0.3 : 0.22))
+    return { opacity: cue(drop, 0, 0.3), transform: `translateY(${px((easeOut(drop) - 1) * 150)})` }
+  })
+  play(root.querySelector('.startup-intro__title'), (time) => {
+    const shown = easeOut(cue(time, times.title, times.title + 0.36))
+    return { opacity: shown, transform: `translate(-50%, ${px((1 - shown) * mark * 0.06)})` }
+  })
+  return animations
+}
+
+export function playIntroReveal(root: HTMLElement, seconds: number, skipped: boolean): Animation[] {
+  const stage = { width: root.clientWidth, height: root.clientHeight }
+  const { width, height } = stage
+  const options: KeyframeAnimationOptions = { duration: seconds * 1000, fill: 'both' }
+  const door = (time: number) => revealDoor(time / seconds, stage)
+  const animations: Animation[] = []
+  const play = (element: Element | null, frame: (time: number) => Keyframe) => {
+    if (element) animations.push(element.animate(sample(seconds, frame), options))
+  }
+  play(root.querySelector('.startup-intro__scene'), (time) => {
+    const at = door(time)
+    const apex = `${px(at.apexX)} ${px(at.apexY)}`
+    return { clipPath: `polygon(evenodd, 0px 0px, ${px(width)} 0px, ${px(width)} ${px(height)}, 0px ${px(height)}, 0px 0px, ${apex}, ${px(at.left)} ${px(height)}, ${px(at.right)} ${px(height)}, ${apex}, 0px 0px)` }
+  })
+  root.querySelectorAll('.startup-intro__edges path').forEach((edge, index) => play(edge, (time) => {
+    const at = door(time)
+    return { d: `path("M${at.apexX.toFixed(2)} ${at.apexY.toFixed(2)}L${(index ? at.right : at.left).toFixed(2)} ${height}")`, opacity: Math.sin(Math.PI * cue(time, 0, seconds * 0.87)) * 0.8 } as Keyframe
+  }))
+  // Ao pular no meio da cena o símbolo ainda não existe; a porta se abre sobre o que estiver na tela.
+  if (!skipped) {
+    play(root.querySelector('.startup-intro__mark'), (time) => ({ opacity: 1 - cue(time / seconds, 0.12, 0.5), transform: `scale(${(1 + easeInOut(time / seconds) * 0.7).toFixed(4)})` }))
+    play(root.querySelector('.startup-intro__title'), (time) => ({ opacity: 1 - cue(time / seconds, 0, 0.28), transform: 'translate(-50%, 0px)' }))
+  }
+  return animations
 }

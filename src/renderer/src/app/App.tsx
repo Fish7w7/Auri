@@ -42,8 +42,8 @@ function AppShell() {
   const [startupFailed, setStartupFailed] = useState(false)
   const [initialPage, setInitialPage] = useState('')
   const [introComplete, setIntroComplete] = useState(false)
-  const [cinematic] = useState(() => window.auriStartup?.cinematic === true
-    && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'reload')
+  const [intro] = useState(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
+    ? null : window.auriStartup?.intro ?? null)
   const completeIntro = useCallback(() => setIntroComplete(true), [])
   const markHomeReady = useCallback(() => setInitialPage('home'), [])
   const workId = route.page === 'work' ? route.id : null
@@ -153,6 +153,6 @@ function AppShell() {
       <AddWorkDialog open={introComplete && addDialog.open} draft={addDialog.draft} onClose={() => dispatchAddDialog({ type: 'close' })} onCreated={refreshData} />
       <QuickSearchDialog open={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} currentWorkId={workId ?? undefined} onWorkCommand={openWorkCommand} />
     </div></KeyboardShortcutsProvider></ChapterTrackingProvider></AppContext.Provider>}
-    {!introComplete && <StartupIntro cinematic={cinematic} ready={ready && pageReady} onComplete={completeIntro} />}
+    {!introComplete && <StartupIntro intro={intro} ready={ready && pageReady} onComplete={completeIntro} />}
   </>
 }
