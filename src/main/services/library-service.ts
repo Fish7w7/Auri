@@ -74,6 +74,7 @@ export class LibraryService {
     }
     return {
       continueReading,
+      returned: this.chapterTracking.selectWorks(this.works.queryActive({ userStatuses: ['waiting'], hiddenFromHome: false }), { minimum: 1, sortByPending: true }).slice(0, limit),
       reading: Object.fromEntries(continueReading.map((work) => [work.id, summarizeReadingSources(sourcesByWork.get(work.id) ?? [], work.lastReadAt)])),
       recent: this.works.listHomeRecent(request.recentWorkIds, limit, request.includeHiddenRecent),
       favorites: this.works.listHomeFavorites(request.recentWorkIds, limit),

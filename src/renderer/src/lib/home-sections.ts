@@ -25,6 +25,7 @@ export function keepHomeOrder(order: HomeOrder, data: HomeData): { order: HomeOr
     data: {
       ...data,
       continueReading: keep('continueReading', data.continueReading),
+      returned: keep('returned', data.returned),
       recent: keep('recent', data.recent),
       favorites: keep('favorites', data.favorites),
       recentlyAdded: keep('recentlyAdded', data.recentlyAdded),
@@ -37,6 +38,7 @@ export function keepHomeOrder(order: HomeOrder, data: HomeData): { order: HomeOr
 export function getVisibleHomeSections(data: HomeData, preferences: HomePreferences): HomeSectionModel[] {
   const builtIn: Record<string, HomeSectionModel> = {
     continueReading: { key: 'continueReading', title: 'Continuar lendo', works: data.continueReading, viewAllPath: '/library/status/reading', emptyTitle: 'Nada para continuar por enquanto.', emptyDescription: 'Quando você começar uma obra, ela aparecerá aqui.' },
+    returned: { key: 'returned', title: 'Voltaram a ter capítulo', works: data.returned, viewAllPath: '/library/status/waiting', emptyTitle: '' },
     recent: { key: 'recent', title: 'Recentes', works: data.recent, emptyTitle: 'As obras que você abrir aparecerão aqui.' },
     favorites: { key: 'favorites', title: 'Favoritos', works: data.favorites, viewAllPath: '/library/favorites', emptyTitle: 'Nenhuma obra favorita para mostrar.' },
     recentlyAdded: { key: 'recentlyAdded', title: 'Adicionados recentemente', works: data.recentlyAdded, viewAllPath: '/library/sort/created_desc', emptyTitle: 'Nenhuma obra adicionada recentemente.' }
@@ -51,6 +53,7 @@ export function getVisibleHomeSections(data: HomeData, preferences: HomePreferen
   return preferences.sectionOrder.flatMap((id) => {
     if (id in preferences.enabledSections && !preferences.enabledSections[id as keyof typeof preferences.enabledSections]) return []
     const section = builtIn[id] ?? pinned.get(id)
-    return section ? [section] : []
+    // Só faz sentido quando há novidade; vazia, ocuparia a Home sem dizer nada.
+    return section && (section.key !== 'returned' || section.works.length) ? [section] : []
   })
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_HOME_PREFERENCES } from '@shared/home-preferences'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -11,9 +12,9 @@ import { HomeWorkCard } from '@renderer/components/home/HomeWorkCard'
 import { FilterPanel, getActiveLibraryFilterCount } from '@renderer/components/library/FilterPanel'
 import { WorkCard } from '@renderer/components/work/WorkCard'
 import { WorkListRow } from '@renderer/components/work/WorkListRow'
-import { chapterCountLabel, describeChapterTracking } from '@renderer/lib/chapter-tracking'
+import { chapterCountLabel, describeChapterTracking, groupChapterFailures } from '@renderer/lib/chapter-tracking'
 import { findNearestHomeCard } from '@renderer/lib/home-position'
-import { keepHomeOrder } from '@renderer/lib/home-sections'
+import { getVisibleHomeSections, keepHomeOrder } from '@renderer/lib/home-sections'
 
 const now = new Date(2026, 7, 17, 12)
 const yesterday = new Date(2026, 7, 16, 14, 32).toISOString()
@@ -25,7 +26,7 @@ const tracking = (patch: Partial<ChapterTracking> = {}): ChapterTracking => ({
   sourceId: 'fonte', sourceName: 'ToonLivre', support: 'verifiable', alternativeSourceName: null, checkedAt: yesterday,
   pending: { kind: 'pending', count: 7, atLeast: false, next }, failure: null, newChapters: 0, ...patch
 })
-const home = (patch: Partial<HomeData> = {}): HomeData => ({ continueReading: [], reading: {}, recent: [], favorites: [], recentlyAdded: [], pinnedCollections: [], ...patch })
+const home = (patch: Partial<HomeData> = {}): HomeData => ({ continueReading: [], returned: [], reading: {}, recent: [], favorites: [], recentlyAdded: [], pinnedCollections: [], ...patch })
 const handlers = { onOpen() {}, onFavorite() {}, onIncrement() {}, onTrash() {}, onContinue() {}, onReadNext() {}, onHide() {}, onChooseSource() {} }
 
 function render(element: ReactElement, overview: Partial<ChapterOverview> = {}, state = null) {
@@ -101,6 +102,25 @@ describe('capítulos nas telas', () => {
     expect(html).toMatch(/class="chapter-failures__panel" hidden=""/)
     expect(parseRoute('#/library/chapters/5')).toEqual({ page: 'library', pendingChapters: 5 })
     expect(parseRoute('#/library/chapters/9')).toEqual({ page: 'library' })
+  })
+
+  it('agrupa as falhas pelo que dá para fazer', () => {
+    const failure = (workId: string, reason: ChapterOverview['failures'][number]['reason']) => ({ workId, title: workId, sourceName: 'ToonLivre', reason, hasPrevious: false })
+    const failures = [failure('a', 'timeout'), failure('b', 'login_required'), failure('c', 'restricted'), failure('d', 'login_required'), failure('e', 'offline')]
+    expect(groupChapterFailures(failures).map(({ id, works }) => [id, works.map((item) => item.workId)])).toEqual([['login', ['b', 'd']], ['restricted', ['c']], ['temporary', ['a', 'e']]])
+    const html = render(createElement(HomeChapterBar), { checkedAt: yesterday, failures })
+    expect(html).toContain('Exigem conta no site <span>2</span>')
+    expect(html).toContain('Enviar capítulos ao Auri')
+  })
+
+  it('mostra as obras que voltaram só quando há alguma, com a ação de voltar a ler', () => {
+    const titles = (data: HomeData) => getVisibleHomeSections(data, DEFAULT_HOME_PREFERENCES).map((section) => section.title)
+    expect(titles(home())).not.toContain('Voltaram a ter capítulo')
+    expect(titles(home({ returned: works('obra') })).slice(0, 2)).toEqual(['Continuar lendo', 'Voltaram a ter capítulo'])
+    const html = render(createElement(HomeWorkCard, { work: work('obra'), showLastReadNote: false, ...handlers, onResumeReading() {} }), overview)
+    expect(html).toContain('<span>Voltar a ler</span>')
+    expect(html).toContain('<span>Ler do 36</span>')
+    expect(html).not.toContain('<span>+1</span>')
   })
 
   it('detalha a situação e permite verificar só aquela obra', () => {

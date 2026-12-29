@@ -167,6 +167,8 @@ export interface LibrarySourceEntry {
 
 export interface HomeData {
   continueReading: Work[]
+  /** Obras em Esperando que já têm capítulo confirmado depois do progresso. */
+  returned: Work[]
   reading: Record<string, HomeReadingDetails>
   recent: Work[]
   favorites: Work[]

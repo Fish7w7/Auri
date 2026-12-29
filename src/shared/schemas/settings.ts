@@ -6,6 +6,7 @@ const homePreferencesValueSchema = z.object({
   sectionOrder: z.array(z.string()),
   enabledSections: z.object({
     continueReading: z.boolean(),
+    returned: z.boolean(),
     recent: z.boolean(),
     favorites: z.boolean(),
     recentlyAdded: z.boolean()

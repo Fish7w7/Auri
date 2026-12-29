@@ -1,4 +1,4 @@
-export const HOME_BUILT_IN_SECTIONS = ['continueReading', 'recent', 'favorites', 'recentlyAdded'] as const
+export const HOME_BUILT_IN_SECTIONS = ['continueReading', 'returned', 'recent', 'favorites', 'recentlyAdded'] as const
 export type HomeBuiltInSection = (typeof HOME_BUILT_IN_SECTIONS)[number]
 
 export interface HomePreferences {
@@ -11,6 +11,7 @@ export const DEFAULT_HOME_PREFERENCES: HomePreferences = {
   sectionOrder: [...HOME_BUILT_IN_SECTIONS],
   enabledSections: {
     continueReading: true,
+    returned: true,
     recent: true,
     favorites: true,
     recentlyAdded: false
@@ -42,6 +43,8 @@ export function normalizeHomePreferences(value: unknown): HomePreferences {
   const allowed = new Set<string>([...HOME_BUILT_IN_SECTIONS, ...pinnedCollectionIds])
   const requestedOrder = Array.isArray(input.sectionOrder) ? input.sectionOrder : []
   const sectionOrder = [...new Set(requestedOrder.filter((item): item is string => typeof item === 'string' && allowed.has(item)))]
+  // Seção nova para quem já organizou a Home: entra ao lado de Continuar lendo, não no fim.
+  if (!sectionOrder.includes('returned') && sectionOrder.includes('continueReading')) sectionOrder.splice(sectionOrder.indexOf('continueReading') + 1, 0, 'returned')
   for (const id of [...HOME_BUILT_IN_SECTIONS, ...pinnedCollectionIds]) if (!sectionOrder.includes(id)) sectionOrder.push(id)
   return {
     sectionOrder,

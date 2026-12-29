@@ -26,11 +26,11 @@ describe('formatação da interface', () => {
       reading: {},
       recent: [{ id: 'work' } as never],
       favorites: [],
-      recentlyAdded: [],
+      recentlyAdded: [], returned: [],
       pinnedCollections: []
     }, {
       sectionOrder: ['favorites', 'continueReading', 'recent', 'recentlyAdded'],
-      enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: false },
+      enabledSections: { continueReading: true, returned: true, recent: true, favorites: true, recentlyAdded: false },
       pinnedCollectionIds: []
     })
     expect(sections.map((section) => section.key)).toEqual(['favorites', 'continueReading', 'recent'])

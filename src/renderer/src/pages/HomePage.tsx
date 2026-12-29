@@ -20,13 +20,14 @@ import { subscribeToDataChanges } from '../app/data-changes'
 import { HomeCustomizationDialog } from '../components/home/HomeCustomizationDialog'
 import { unpinHomeCollection } from '@shared/home-preferences'
 
-const EMPTY_HOME: HomeData = { continueReading: [], reading: {}, recent: [], favorites: [], recentlyAdded: [], pinnedCollections: [] }
+const EMPTY_HOME: HomeData = { continueReading: [], returned: [], reading: {}, recent: [], favorites: [], recentlyAdded: [], pinnedCollections: [] }
 
 export function excludeWorkFromHome(data: HomeData, workId: string): HomeData {
   return {
     ...data,
     continueReading: data.continueReading.filter((work) => work.id !== workId),
     reading: Object.fromEntries(Object.entries(data.reading).filter(([id]) => id !== workId)),
+    returned: data.returned.filter((work) => work.id !== workId),
     recent: data.recent.filter((work) => work.id !== workId),
     favorites: data.favorites.filter((work) => work.id !== workId),
     recentlyAdded: data.recentlyAdded.filter((work) => work.id !== workId),
@@ -34,9 +35,9 @@ export function excludeWorkFromHome(data: HomeData, workId: string): HomeData {
   }
 }
 
-function HomeSection({ section, actions, reading, resume, onHide }: { section: HomeSectionModel; actions: ReturnType<typeof useWorkActions>['handlers']; reading?: HomeData['reading']; resume: ReturnType<typeof useReadingResume>; onHide(work: Work): void }) {
+function HomeSection({ section, actions, reading, resume, onHide, onResumeReading }: { section: HomeSectionModel; actions: ReturnType<typeof useWorkActions>['handlers']; reading?: HomeData['reading']; resume: ReturnType<typeof useReadingResume>; onHide(work: Work): void; onResumeReading(work: Work): void }) {
   const columnCount = Math.min(section.works.length, 4)
-  return <section className={`home-section home-section--${columnCount}-columns`} data-home-section={section.key}><div className="section-heading"><div><h2>{section.title}</h2></div>{section.viewAllPath && <Button variant="ghost" onClick={() => navigate(section.viewAllPath!)}>{section.key === 'continueReading' || section.key === 'favorites' || section.key === 'recentlyAdded' ? 'Ver todas' : 'Abrir coleção'}</Button>}</div>{section.works.length > 0 ? <div className="home-work-grid">{section.works.map((work) => <HomeWorkCard key={work.id} work={work} showLastReadNote={!!reading} reading={reading?.[work.id]} resumeBusy={resume.busy} onOpen={actions.onOpen} onIncrement={actions.onIncrement} onContinue={() => void resume.open(work.id, () => actions.onOpen(work))} onReadNext={(tracking, url) => void resume.openChapter(tracking.sourceId, url, work.id)} onChooseSource={() => void resume.choose(work.id, () => actions.onOpen(work))} onHide={onHide} />)}</div> : <div className="home-section__empty"><strong>{section.emptyTitle}</strong>{section.emptyDescription && <span>{section.emptyDescription}</span>}{section.key === 'continueReading' && <Button onClick={() => navigate('/library')}>Abrir Biblioteca</Button>}</div>}</section>
+  return <section className={`home-section home-section--${columnCount}-columns`} data-home-section={section.key}><div className="section-heading"><div><h2>{section.title}</h2></div>{section.viewAllPath && <Button variant="ghost" onClick={() => navigate(section.viewAllPath!)}>{section.key === 'returned' ? 'Ver em Esperando' : section.key === 'continueReading' || section.key === 'favorites' || section.key === 'recentlyAdded' ? 'Ver todas' : 'Abrir coleção'}</Button>}</div>{section.works.length > 0 ? <div className="home-work-grid">{section.works.map((work) => <HomeWorkCard key={work.id} work={work} showLastReadNote={!!reading} reading={reading?.[work.id]} resumeBusy={resume.busy} onOpen={actions.onOpen} onIncrement={actions.onIncrement} onContinue={() => void resume.open(work.id, () => actions.onOpen(work))} onReadNext={(tracking, url) => void resume.openChapter(tracking.sourceId, url, work.id)} onChooseSource={() => void resume.choose(work.id, () => actions.onOpen(work))} onHide={onHide} onResumeReading={section.key === 'returned' ? onResumeReading : undefined} />)}</div> : <div className="home-section__empty"><strong>{section.emptyTitle}</strong>{section.emptyDescription && <span>{section.emptyDescription}</span>}{section.key === 'continueReading' && <Button onClick={() => navigate('/library')}>Abrir Biblioteca</Button>}</div>}</section>
 }
 
 export function HomePage({ onInitialReady }: { onInitialReady?: () => void } = {}) {
@@ -114,6 +115,17 @@ export function HomePage({ onInitialReady }: { onInitialReady?: () => void } = {
     }
   }
 
+  async function resumeReading(work: Work) {
+    try {
+      await window.auri.works.update({ id: work.id, userStatus: 'reading' })
+      refreshData()
+      showToast({
+        kind: 'success', message: 'Obra movida para Lendo', dedupeKey: `home-resume-${work.id}`,
+        action: { label: 'Desfazer', onClick: async () => { await window.auri.works.update({ id: work.id, userStatus: work.userStatus }); refreshData() } }
+      })
+    } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) }
+  }
+
   if (state === 'loading') return <div className="page"><LoadingState label="Organizando sua leitura…" /></div>
   if (state === 'error') return <div className="page"><ErrorState onRetry={() => void load()} /></div>
   if (summary.total === 0) return <div className="page home-page">
@@ -126,7 +138,7 @@ export function HomePage({ onInitialReady }: { onInitialReady?: () => void } = {
   return <div className="page home-page" ref={pageRef}><header className="page-header"><div><span className="page-kicker">Sua leitura, no seu ritmo</span><h1 tabIndex={-1}>Home</h1><p>Continue de onde parou e acesse sua biblioteca rapidamente.</p></div><div className="page-header__actions"><Button onClick={() => setCustomizing(true)}>Editar Home</Button><Button icon="library" onClick={() => navigate('/library')}>Ver Biblioteca</Button></div></header>
     <HomeChapterBar />
     {sections.map((section, index) => <Fragment key={section.key}>
-      <HomeSection section={section} actions={actions.handlers} reading={section.key === 'continueReading' ? data.reading : undefined} resume={resume} onHide={(work) => void hideFromHome(work)} />
+      <HomeSection section={section} actions={actions.handlers} reading={section.key === 'continueReading' ? data.reading : undefined} resume={resume} onHide={(work) => void hideFromHome(work)} onResumeReading={(work) => void resumeReading(work)} />
       {index === 0 && <FirstStepsCard />}
     </Fragment>)}
     {sections.length === 0 && <FirstStepsCard />}

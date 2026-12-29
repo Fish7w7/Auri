@@ -381,7 +381,12 @@ kbd { padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; col
 .chapter-failures__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); color: var(--warning); background: transparent; font-size: .76rem; font-weight: 600; }
 .chapter-failures__toggle:hover { background: var(--surface-hover); }
 .chapter-failures__panel { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(460px, 70vw); max-height: 300px; padding: 12px 14px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-elevated); box-shadow: 0 16px 40px var(--shadow); font-size: .76rem; }
-.chapter-failures__panel ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chapter-failures__toggle svg { width: 14px; height: 14px; }
+.chapter-failures__panel section + section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.chapter-failures__panel h3 { margin: 0; color: var(--text-primary); font-size: .8rem; }
+.chapter-failures__panel h3 span { margin-left: 4px; color: var(--text-muted); font-weight: 500; }
+.chapter-failures__panel section > p { margin: 3px 0 9px; line-height: 1.45; }
+.chapter-failures__panel ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chapter-failures__panel li { display: grid; gap: 2px; }
 .chapter-failures__panel li button { width: fit-content; padding: 0; border: 0; color: var(--text-primary); background: transparent; font-weight: 650; text-align: left; }
 .chapter-failures__panel li button:hover { color: var(--accent-text); text-decoration: underline; }

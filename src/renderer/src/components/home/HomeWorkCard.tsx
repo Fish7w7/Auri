@@ -19,9 +19,11 @@ interface Props {
   onIncrement(work: Work): void
   onHide(work: Work): void
   onChooseSource(work: Work): void
+  /** Presente em obras que estavam em Esperando e voltaram a ter capítulo. */
+  onResumeReading?(work: Work): void
 }
 
-export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOpen, onContinue, onReadNext, onIncrement, onHide, onChooseSource }: Props) {
+export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOpen, onContinue, onReadNext, onIncrement, onHide, onChooseSource, onResumeReading }: Props) {
   const numericProgress = work.lastReadChapter?.number != null
   const tracking = useWorkChapterTracking(work.id)
   const next = tracking?.pending?.kind === 'pending' ? tracking.pending.next : null
@@ -44,7 +46,7 @@ export function HomeWorkCard({ work, showLastReadNote, reading, resumeBusy, onOp
     <div className="home-work-card__actions">
       {next ? <Button variant="primary" disabled={resumeBusy} title={`Abrir o capítulo ${next.label} em ${tracking!.sourceName}`} onClick={() => onReadNext(tracking!, next.url)}>Ler do {next.label}</Button>
         : reading?.sourceCount === 0 ? <Button onClick={() => onOpen(work)}>Ver detalhes</Button> : <Button variant="primary" disabled={resumeBusy} title="Abrir a página da obra na fonte" onClick={() => onContinue(work)}>Continuar</Button>}
-      {numericProgress && <Button onClick={() => onIncrement(work)}>+1</Button>}
+      {onResumeReading ? <Button title={`Passar ${work.title} de Esperando para Lendo`} onClick={() => onResumeReading(work)}>Voltar a ler</Button> : numericProgress && <Button onClick={() => onIncrement(work)}>+1</Button>}
       <KeyboardMenu className="work-overflow home-work-menu" label={`Mais ações de ${work.title}`} triggerSize="compact">
         {next && <button disabled={resumeBusy} onClick={() => onContinue(work)}>Abrir página da obra</button>}
         {reading && reading.sourceCount > 1 && <button disabled={resumeBusy} onClick={() => onChooseSource(work)}>Escolher outra fonte</button>}

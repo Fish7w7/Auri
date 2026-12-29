@@ -71,6 +71,15 @@ describe('verificação de capítulos', () => {
   const pendingOf = (workId: string) => tracking()[workId]?.pending
   const library = (query: Record<string, unknown> = {}) => fixture.services.library.queryWorks(query).map(({ title }) => title)
 
+  it('a Home reúne as obras em Esperando que voltaram a ter capítulo', async () => {
+    const waiting = (slug: string, chapter: string, patch = {}) => { const { work } = addWork(slug, { chapter, ...patch }); fixture.services.works.updateWork({ id: work.id, userStatus: 'waiting' }); return work }
+    const back = waiting('voltou', '10'); waiting('em-dia', '12'); waiting('oculta', '10', { hidden: true }); addWork('lendo', { chapter: '10' })
+    for (const slug of ['voltou', 'em-dia', 'oculta', 'lendo']) site.replies.set(slug, ['10', '11', '12'])
+    expect(fixture.services.library.getHome().returned).toEqual([])
+    await fixture.services.chapters.runCheck()
+    expect(fixture.services.library.getHome().returned.map((work) => work.id)).toEqual([back.id])
+  })
+
   it('uma obra restrita pelo site não interrompe a verificação das outras', async () => {
     const works = Array.from({ length: 10 }, (_, index) => addWork(`obra-${index}`, { chapter: '1' }).work)
     works.forEach((_, index) => site.replies.set(`obra-${index}`, index === 2 ? 'restricted' : ['1', '2']))

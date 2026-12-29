@@ -8,15 +8,20 @@ describe('preferências da Home e Recentes', () => {
       enabledSections: { favorites: false, recent: 'sim' },
       pinnedCollectionIds: ['collection-1', 'collection-1', '', 'collection-2']
     })).toEqual({
-      sectionOrder: ['favorites', 'continueReading', 'recent', 'recentlyAdded', 'collection-1', 'collection-2'],
-      enabledSections: { continueReading: true, recent: true, favorites: false, recentlyAdded: false },
+      sectionOrder: ['favorites', 'continueReading', 'returned', 'recent', 'recentlyAdded', 'collection-1', 'collection-2'],
+      enabledSections: { continueReading: true, returned: true, recent: true, favorites: false, recentlyAdded: false },
       pinnedCollectionIds: ['collection-1', 'collection-2']
     })
   })
 
+  it('a seção nova entra ao lado de Continuar lendo em quem já organizou a Home', () => {
+    const saved = { sectionOrder: ['favorites', 'recent', 'continueReading', 'recentlyAdded'], enabledSections: { continueReading: true, recent: true, favorites: true, recentlyAdded: true }, pinnedCollectionIds: [] }
+    expect(normalizeHomePreferences(saved)).toMatchObject({ sectionOrder: ['favorites', 'recent', 'continueReading', 'returned', 'recentlyAdded'], enabledSections: { returned: true } })
+  })
+
   it('reordena, fixa no máximo três e remove coleção por ID', () => {
     let preferences = moveHomeSection(DEFAULT_HOME_PREFERENCES, 'recent', -1)
-    expect(preferences.sectionOrder.slice(0, 2)).toEqual(['recent', 'continueReading'])
+    expect(preferences.sectionOrder.slice(0, 3)).toEqual(['continueReading', 'recent', 'returned'])
     for (const id of ['one', 'two', 'three']) preferences = pinHomeCollection(preferences, id)!
     expect(pinHomeCollection(preferences, 'four')).toBeNull()
     expect(unpinHomeCollection(preferences, 'two')).toMatchObject({ pinnedCollectionIds: ['one', 'three'] })
@@ -25,9 +30,9 @@ describe('preferências da Home e Recentes', () => {
 
   it('move uma seção diretamente para o índice atravessado durante o drag', () => {
     const afterFavorites = moveHomeSectionToIndex(DEFAULT_HOME_PREFERENCES, 'continueReading', 2)
-    expect(afterFavorites.sectionOrder).toEqual(['recent', 'favorites', 'continueReading', 'recentlyAdded'])
+    expect(afterFavorites.sectionOrder).toEqual(['returned', 'recent', 'continueReading', 'favorites', 'recentlyAdded'])
     expect(moveHomeSectionToIndex(afterFavorites, 'recentlyAdded', 0).sectionOrder)
-      .toEqual(['recentlyAdded', 'recent', 'favorites', 'continueReading'])
+      .toEqual(['recentlyAdded', 'returned', 'recent', 'continueReading', 'favorites'])
   })
 
   it('registra sem duplicar, move reabertura ao topo e limita a vinte IDs', () => {

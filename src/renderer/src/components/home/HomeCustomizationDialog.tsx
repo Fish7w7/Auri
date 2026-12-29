@@ -12,6 +12,7 @@ import { normalizeSearchText } from '@shared/utils/normalize-search-text'
 
 const LABELS: Record<HomeBuiltInSection, string> = {
   continueReading: 'Continuar lendo',
+  returned: 'Voltaram a ter capítulo',
   recent: 'Recentes',
   favorites: 'Favoritos',
   recentlyAdded: 'Adicionados recentemente'

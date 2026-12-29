@@ -1,4 +1,4 @@
-import { ACCUMULATED_CHAPTERS, type ChapterCheckFailure, type ChapterCheckState, type ChapterTracking } from '@shared/chapter-tracking'
+import { ACCUMULATED_CHAPTERS, type ChapterCheckFailure, type ChapterCheckState, type ChapterOverview, type ChapterTracking } from '@shared/chapter-tracking'
 
 export const CHAPTER_FAILURE_LABELS: Record<ChapterCheckFailure, string> = {
   offline: 'sem conexão com a internet',
@@ -11,6 +11,21 @@ export const CHAPTER_FAILURE_LABELS: Record<ChapterCheckFailure, string> = {
   site_error: 'o site não respondeu corretamente',
   unreadable: 'a resposta do site não foi reconhecida',
   incomplete: 'o site não informou a lista completa'
+}
+
+/** O que a pessoa pode fazer em cada caso; falhas passageiras compartilham o mesmo conselho. */
+const FAILURE_GROUPS: ReadonlyArray<{ id: string; title: string; advice: string; reasons: readonly ChapterCheckFailure[] }> = [
+  { id: 'login', title: 'Exigem conta no site', advice: 'Abra a página da obra no navegador, com sua conta, e use Enviar capítulos ao Auri na extensão.', reasons: ['login_required'] },
+  { id: 'address', title: 'Endereço não encontrado', advice: 'A obra pode ter mudado de endereço. Abra os detalhes e corrija a fonte.', reasons: ['not_found'] },
+  { id: 'restricted', title: 'Restritas pelo site', advice: 'O site não mostra estas obras ao público no momento. O Auri tenta de novo na próxima verificação.', reasons: ['restricted'] },
+  { id: 'temporary', title: 'Falha passageira', advice: 'Verifique de novo mais tarde.', reasons: ['offline', 'timeout', 'blocked', 'rate_limited', 'site_error', 'unreadable', 'incomplete'] }
+]
+
+export function groupChapterFailures(failures: ChapterOverview['failures']) {
+  return FAILURE_GROUPS.flatMap(({ reasons, ...group }) => {
+    const works = failures.filter((failure) => reasons.includes(failure.reason))
+    return works.length ? [{ ...group, works }] : []
+  })
 }
 
 export type ChapterTone = 'accumulated' | 'pending' | 'neutral' | 'muted' | 'warning'
