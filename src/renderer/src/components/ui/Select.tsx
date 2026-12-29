@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Icon } from './Icon'
 
 export interface SelectOption { value: string; label: string; disabled?: boolean }
 
@@ -80,7 +81,7 @@ export function Select({ value, options, onChange, label, disabled = false, clas
       if (event.key === 'End') { event.preventDefault(); const enabled = enabledIndexes(); const last = enabled.at(-1); if (last !== undefined) setActive(last); setOpen(true) }
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (open) choose(active); else setOpen(true) }
       if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false) }
-    }}><span>{selected?.label ?? 'Selecione'}</span><i aria-hidden="true">⌄</i></button>
+    }}><span>{selected?.label ?? 'Selecione'}</span><Icon name="chevron-down" /></button>
     {open && <div id={id} role="listbox" aria-label={label} className="auri-select__list" style={{ maxHeight: listMaxHeight }}>{options.map((option, index) => <button id={`${id}-${index}`} type="button" tabIndex={-1} key={option.value} role="option" aria-selected={option.value === value} disabled={option.disabled} className={index === active ? 'is-active' : ''} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>{option.label}{option.value === value && <span aria-hidden="true">✓</span>}</button>)}</div>}
   </div>
 }

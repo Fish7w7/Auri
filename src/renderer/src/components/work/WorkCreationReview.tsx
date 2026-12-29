@@ -39,8 +39,8 @@ export function WorkCreationReview({ draft, review, busy, failure, onRetry, onOp
     return () => requests.current.invalidate()
   }, [draft, review, search, busy, unverified])
   return <section className="work-creation-review" aria-labelledby="work-creation-review-heading">
-    <h3 id="work-creation-review-heading" ref={heading} tabIndex={-1}>Esta obra pode já estar na sua biblioteca</h3>
-    <p>{review.candidates.length ? 'Encontramos uma obra que pode ser a mesma. Confira antes de continuar.' : 'Pesquise um título ou nome alternativo para conferir sua biblioteca.'}</p>
+    <h3 id="work-creation-review-heading" ref={heading} tabIndex={-1}>{review.candidates.length ? 'Esta obra pode já estar na sua biblioteca' : 'Nenhuma obra parecida encontrada'}</h3>
+    <p>{review.candidates.length ? 'Encontramos uma obra que pode ser a mesma. Confira antes de continuar.' : 'Pesquise por outro título ou nome alternativo, ou crie a nova obra.'}</p>
     {failure && <div className="metadata-error" role="alert">
       <p><strong>Não foi possível concluir a operação.</strong> Nenhum sucesso foi confirmado.</p>
       <p>{mapDomainError(failure.error)}</p>
@@ -50,7 +50,7 @@ export function WorkCreationReview({ draft, review, busy, failure, onRetry, onOp
     <div className="work-creation-review__results" aria-busy={searching} aria-live="polite">
       {searching && <p role="status">Pesquisando…</p>}
       {error && <p role="alert">{error}</p>}
-      {!searching && !display.candidates.length && <p>Nenhuma correspondência encontrada. Você pode continuar com uma nova obra.</p>}
+      {!searching && Boolean(search.trim()) && !display.candidates.length && <p>Nenhuma correspondência encontrada. Você pode continuar com uma nova obra.</p>}
       {display.candidates.map((candidate) => <article key={candidate.work.id} className="work-creation-review__candidate">
         <WorkCover work={candidate.work} compact cacheOnly />
         <div className="work-creation-review__copy"><strong>{candidate.work.title}</strong>

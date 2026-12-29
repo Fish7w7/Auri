@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { Collection, MediaType, PublicationStatus, UserStatus } from '@shared/contracts'
 import { MEDIA_TYPE_LABELS, PUBLICATION_LABELS, STATUS_LABELS } from '../../lib/format'
+import { useCoverPreview } from '../../hooks/use-cover-preview'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
 import { Select } from '../ui/Select'
 import { APP_BRAND } from '@shared/constants/app-branding'
 
@@ -23,6 +25,7 @@ export const EMPTY_WORK_FORM: WorkFormState = {
   sourceLanguage: 'pt-BR', sourceGroup: '', sourcePreferred: false, coverMode: 'none', coverUrl: ''
 }
 
+const SOURCE_NAME_INPUT_ID = 'manual-source-name'
 const CREATOR_ROLES = { author: 'Autor', artist: 'Artista', story: 'História', original_creator: 'Criador original', other: 'Outro' } as const
 const LANGUAGES = { 'pt-BR': 'Português', en: 'Inglês', es: 'Espanhol', ja: 'Japonês', ko: 'Coreano', zh: 'Chinês', other: 'Outro' }
 
@@ -93,28 +96,42 @@ export function ProgressiveWorkForm({ value, onChange, collections, includeProgr
   const [showAdditional, setShowAdditional] = useState(false)
   const set = <K extends keyof WorkFormState>(key: K, next: WorkFormState[K]) => onChange({ ...value, [key]: next })
 
+  const remoteCover = includeCover && value.coverMode === 'remote' && Boolean(value.coverUrl.trim())
+  const editSource = () => {
+    setShowAdditional(true)
+    window.requestAnimationFrame(() => document.getElementById(SOURCE_NAME_INPUT_ID)?.focus())
+  }
+
   return <div className="work-form work-form--progressive">
-    <section className="form-section form-section--essential">
-      <div className="form-section__heading"><div><h3>Essencial</h3><p>Somente o título é obrigatório. Você pode completar o restante depois.</p></div></div>
+    <section className={`form-section form-section--essential ${remoteCover ? 'has-cover' : ''}`}>
+      {remoteCover && <RemoteCoverPreview url={value.coverUrl} title={value.title} />}
       <div className="form-grid">
         <label className="field field--wide"><span>Título *</span><input autoFocus value={value.title} onChange={(event) => set('title', event.target.value)} placeholder="Ex.: Nano Machine" /></label>
+        <div className="form-grid__row field--wide">
         <label className="field"><span>Tipo</span><Select label="Tipo da obra" value={value.mediaType} onChange={(next) => set('mediaType', next as MediaType)} options={Object.entries(MEDIA_TYPE_LABELS).map(([itemValue, label]) => ({ value: itemValue, label }))} /></label>
         <label className="field"><span>Meu status</span><Select label="Status pessoal" value={value.userStatus} onChange={(next) => set('userStatus', next as UserStatus)} options={Object.entries(STATUS_LABELS).map(([itemValue, label]) => ({ value: itemValue, label }))} /></label>
         {includeProgress && <label className="field"><span>Último capítulo concluído</span><input value={value.chapter} onChange={(event) => set('chapter', event.target.value)} placeholder="183, 10A ou Prólogo" /></label>}
+        </div>
         <label className="check-field field--wide"><input type="checkbox" checked={value.favorite} onChange={(event) => set('favorite', event.target.checked)} /><span>Marcar como favorita</span></label>
       </div>
     </section>
 
-    <div className="progressive-form__disclosure">
-      <Button variant="ghost" aria-expanded={showAdditional} aria-controls="manual-additional-sections" onClick={() => setShowAdditional((current) => !current)}>{showAdditional ? '− Ocultar informações adicionais' : '+ Mais informações'}</Button>
-    </div>
+    {includeSource && value.sourceUrl.trim() && <div className="work-form-source">
+      <Icon name="link" />
+      <p><span>Fonte</span><strong>{value.sourceName.trim() || sourceAddress(value.sourceUrl).host}</strong><small title={value.sourceUrl}>{sourceAddress(value.sourceUrl).label}</small></p>
+      <Button variant="ghost" aria-label="Alterar fonte" onClick={editSource}>Alterar</Button>
+    </div>}
+
+    <button type="button" className="progressive-form__disclosure" aria-expanded={showAdditional} aria-controls="manual-additional-sections" onClick={() => setShowAdditional((current) => !current)}>
+      <Icon name="chevron-right" /><strong>Mais informações</strong><small>{['Fonte, notas, organização, identificação, publicação', includeCover && 'capa'].filter(Boolean).join(' e ')}</small>
+    </button>
 
     {showAdditional && <div id="manual-additional-sections" className="progressive-form__sections">
       <details className="form-section collapsible-form-section" open>
         <summary><span aria-hidden="true" /><strong>Leitura e fonte</strong></summary>
         <div className="collapsible-form-section__content form-grid">
           {includeSource && <>
-            <label className="field"><span>Nome da fonte</span><input value={value.sourceName} onChange={(event) => set('sourceName', event.target.value)} placeholder="Opcional; o domínio será usado" /></label>
+            <label className="field"><span>Nome da fonte</span><input id={SOURCE_NAME_INPUT_ID} value={value.sourceName} onChange={(event) => set('sourceName', event.target.value)} placeholder="Opcional; o domínio será usado" /></label>
             <label className="field"><span>Idioma</span><Select label="Idioma da fonte" value={value.sourceLanguage} onChange={(next) => set('sourceLanguage', next)} options={Object.entries(LANGUAGES).map(([itemValue, label]) => ({ value: itemValue, label }))} /></label>
             <label className="field field--wide"><span>URL da obra</span><input type="url" value={value.sourceUrl} onChange={(event) => set('sourceUrl', event.target.value)} placeholder="https://scan.example/obra" /></label>
             <label className="field field--wide"><span>Última URL usada</span><input type="url" value={value.sourceLastUrl} onChange={(event) => set('sourceLastUrl', event.target.value)} placeholder="Opcional" /></label>
@@ -165,6 +182,23 @@ export function ProgressiveWorkForm({ value, onChange, collections, includeProgr
       </details>}
     </div>}
   </div>
+}
+
+function RemoteCoverPreview({ url, title }: { url: string; title: string }) {
+  const preview = useCoverPreview(url)
+  const loading = preview.state === 'placeholder'
+  return <figure className="work-form-cover">
+    <div className="metadata-summary__cover" aria-busy={loading}>{preview.dataUrl ? <img src={preview.dataUrl} alt="Capa detectada" /> : title.trim().charAt(0).toLocaleUpperCase('pt-BR')}</div>
+    {preview.state === 'error' && <figcaption role="status">Não foi possível carregar a prévia da capa.</figcaption>}
+  </figure>
+}
+
+function sourceAddress(value: string): { host: string; label: string } {
+  try {
+    const url = new URL(value)
+    const host = url.hostname.replace(/^www\./, '')
+    return { host, label: `${host}${url.pathname === '/' ? '' : url.pathname}` }
+  } catch { return { host: value, label: value } }
 }
 
 function EditableRows<T>({ items, children, emptyLabel, addLabel, onAdd, onRemove }: { items: T[]; children(item: T, index: number): React.ReactNode; emptyLabel: string; addLabel: string; onAdd(): void; onRemove(index: number): void }) {

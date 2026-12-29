@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Collection, CoverResult, DesktopAddWorkDraft, DetailedCreateWorkRequest, MediaType, MetadataReview, MetadataSearchResult, UrlMetadataAnalysis, UserStatus, WorkCreationReview as CreationReview, WorkCreationReviewRequest } from '@shared/contracts'
+import type { Collection, DesktopAddWorkDraft, DetailedCreateWorkRequest, MediaType, MetadataReview, MetadataSearchResult, UrlMetadataAnalysis, UserStatus, WorkCreationReview as CreationReview, WorkCreationReviewRequest } from '@shared/contracts'
 import { navigate } from '../../app/navigation'
+import { useCoverPreview } from '../../hooks/use-cover-preview'
 import { useDebouncedValue } from '../../hooks/use-debounced-value'
 import { MEDIA_TYPE_LABELS, PUBLICATION_LABELS, STATUS_LABELS, mapDomainError } from '../../lib/format'
 import { Button } from '../ui/Button'
@@ -161,6 +162,7 @@ export function AddWorkDialog({ open, draft, onClose, onCreated }: { open: boole
   const [creationReview, setCreationReview] = useState<CreationSession | null>(null)
   const [quick, setQuick] = useState({ title: '', chapter: '', status: 'reading' as UserStatus })
   const [manual, setManual] = useState<WorkFormState>(EMPTY_WORK_FORM)
+  const [fromExtension, setFromExtension] = useState(false)
   const [collections, setCollections] = useState<Collection[]>([])
   const [busy, setBusy] = useState(false)
   const [isPersisting, setIsPersisting] = useState(false)
@@ -190,6 +192,7 @@ export function AddWorkDialog({ open, draft, onClose, onCreated }: { open: boole
     if (!open || !draft || consumedDraft.current === draft) return
     consumedDraft.current = draft
     setManual(createExternalDraftForm(draft))
+    setFromExtension(true)
     setMode('manual')
   }, [draft, open])
   useEffect(() => {
@@ -231,7 +234,7 @@ export function AddWorkDialog({ open, draft, onClose, onCreated }: { open: boole
       void window.auri.metadata.cancel({ requestId: pendingId })
     }
   }
-  const reset = () => { invalidatePending(); setCreationReview(null); setBusy(false); setIsPersisting(false); setMode('choose'); setQuick({ title: '', chapter: '', status: 'reading' }); setManual(EMPTY_WORK_FORM); setQuery(''); setResults([]); setReview(null); setInitialImportForm(null); setUrlInput(''); setUrlError(''); setUrlAnalysis(null); setUrlDraft(null); setConfirmClose(false) }
+  const reset = () => { invalidatePending(); setCreationReview(null); setBusy(false); setIsPersisting(false); setMode('choose'); setQuick({ title: '', chapter: '', status: 'reading' }); setManual(EMPTY_WORK_FORM); setFromExtension(false); setQuery(''); setResults([]); setReview(null); setInitialImportForm(null); setUrlInput(''); setUrlError(''); setUrlAnalysis(null); setUrlDraft(null); setConfirmClose(false) }
   const close = () => { reset(); onClose() }
   const interactionBlocked = blocksAddWorkNavigation(isPersisting)
   const requestClose = () => { if (persistenceLock.current) return; if (creationReview) { setCreationReview(null); return }; if (dirty) setConfirmClose(true); else close() }
@@ -404,16 +407,17 @@ export function AddWorkDialog({ open, draft, onClose, onCreated }: { open: boole
 
   const noResults = mode === 'search' && searchState === 'ready' && results.length === 0
   const retryTitle = () => { setQuery(''); setResults([]); setSearchState('idle'); window.setTimeout(() => searchInputRef.current?.focus(), 0) }
+  const checkLibrary = <Button variant="ghost" icon="search" className="dialog__footer-start" disabled={busy || !saveTitle.trim()} onClick={() => void (mode === 'quick' ? submitQuick(true) : mode === 'manual' ? submitManual(true) : importMetadata(true))}>Pesquisar na biblioteca</Button>
   const footer = creationReview ? <Button disabled={interactionBlocked} onClick={() => changeStep(() => setCreationReview(null))}>Voltar aos dados</Button>
     : mode === 'choose' ? undefined
     : mode === 'url' ? <><Button disabled={interactionBlocked} onClick={() => changeStep(() => { urlRequestId.current += 1; setBusy(false); setMode('choose') })}>Voltar</Button><Button variant="primary" disabled={busy || !urlInput.trim()} onClick={() => void analyzeUrl()}>{busy ? 'Analisando…' : 'Analisar URL'}</Button></>
       : mode === 'urlPreview' ? <Button disabled={interactionBlocked} onClick={() => changeStep(() => { urlRequestId.current += 1; setBusy(false); setMode('url') })}>Voltar</Button>
         : mode === 'search' ? <><Button disabled={interactionBlocked} onClick={() => changeStep(() => setMode(urlDraft ? 'urlPreview' : 'choose'))}>Voltar</Button>{!noResults && <Button disabled={interactionBlocked} onClick={() => changeStep(() => { if (urlDraft) void continueUrlManually(); else setMode('manual') })}>Adicionar manualmente</Button>}</>
-          : mode === 'review' ? <><Button disabled={interactionBlocked} onClick={() => changeStep(() => setMode('search'))}>Voltar</Button>{review?.duplicate?.kind !== 'trash' ? <Button variant="primary" disabled={busy || !importForm.title.trim()} onClick={() => void importMetadata()}>{isPersisting ? 'Importando…' : `Importar para o ${APP_BRAND.name}`}</Button> : null}</>
-            : <><Button disabled={interactionBlocked} onClick={() => changeStep(() => setMode(mode === 'manual' && urlDraft ? 'urlPreview' : 'choose'))}>Voltar</Button><Button variant="primary" disabled={busy || (mode === 'quick' ? !quick.title.trim() : !isManualWorkValid(manual))} onClick={() => void (mode === 'quick' ? submitQuick() : submitManual())}>{isPersisting ? 'Adicionando…' : mode === 'quick' ? 'Adicionar' : 'Adicionar obra'}</Button></>
+          : mode === 'review' ? <>{checkLibrary}<Button disabled={interactionBlocked} onClick={() => changeStep(() => setMode('search'))}>Voltar</Button>{review?.duplicate?.kind !== 'trash' ? <Button variant="primary" disabled={busy || !importForm.title.trim()} onClick={() => void importMetadata()}>{isPersisting ? 'Importando…' : `Importar para o ${APP_BRAND.name}`}</Button> : null}</>
+            : <>{checkLibrary}{fromExtension && mode === 'manual' ? <Button disabled={interactionBlocked} onClick={requestClose}>Cancelar</Button> : <Button disabled={interactionBlocked} onClick={() => changeStep(() => setMode(mode === 'manual' && urlDraft ? 'urlPreview' : 'choose'))}>Voltar</Button>}<Button variant="primary" disabled={busy || (mode === 'quick' ? !quick.title.trim() : !isManualWorkValid(manual))} onClick={() => void (mode === 'quick' ? submitQuick() : submitManual())}>{isPersisting ? 'Adicionando…' : mode === 'quick' ? 'Adicionar' : 'Adicionar obra'}</Button></>
 
   return <>
-    <Dialog open={open} title={creationReview ? 'Conferir obra existente' : mode === 'url' || mode === 'urlPreview' ? 'Adicionar por URL' : mode === 'search' ? 'Buscar metadados' : mode === 'review' ? 'Revisar antes de importar' : mode === 'manual' ? 'Adicionar obra manualmente' : `Adicionar ao ${APP_BRAND.name}`} description={mode === 'choose' ? 'Escolha como deseja adicionar uma obra.' : undefined} busy={interactionBlocked} onClose={requestClose} footer={footer}>
+    <Dialog open={open} title={creationReview ? 'Conferir obra existente' : mode === 'url' || mode === 'urlPreview' ? 'Adicionar por URL' : mode === 'search' ? 'Buscar metadados' : mode === 'review' ? 'Revisar antes de importar' : mode === 'manual' ? (fromExtension ? 'Adicionar obra' : 'Adicionar obra manualmente') : `Adicionar ao ${APP_BRAND.name}`} description={creationReview ? undefined : mode === 'choose' ? 'Escolha como deseja adicionar uma obra.' : mode === 'manual' ? (fromExtension ? 'A extensão preencheu os dados da página. Confira antes de salvar.' : 'Somente o título é obrigatório. Você pode completar o restante depois.') : undefined} busy={interactionBlocked} onClose={requestClose} footer={footer}>
       <fieldset className="add-work-fields" disabled={interactionBlocked}>
       {creationReview ? <WorkCreationReview draft={creationReview.draft} review={creationReview.review} busy={interactionBlocked} failure={creationReview.failure} onRetry={() => void retryCreationReview()}
         onOpen={(workId) => { if (persistenceLock.current) return; close(); navigate(`/work/${workId}`) }}
@@ -426,7 +430,6 @@ export function AddWorkDialog({ open, draft, onClose, onCreated }: { open: boole
       {mode === 'review' && review && <MetadataReviewForm review={review} form={importForm} setForm={setImportForm} persisting={interactionBlocked} onOpen={(workId) => { if (persistenceLock.current) return; close(); navigate(`/work/${workId}`) }} onRestore={restoreDuplicateWork} />}
       {mode === 'quick' && <form className="quick-work-form" onSubmit={(event) => { event.preventDefault(); void submitQuick() }}><label className="field"><span>Título *</span><input autoFocus value={quick.title} onChange={(event) => setQuick({ ...quick, title: event.target.value })} placeholder="Ex.: Nano Machine" /></label><label className="field"><span>Último capítulo concluído</span><input value={quick.chapter} onChange={(event) => setQuick({ ...quick, chapter: event.target.value })} placeholder="183, 10A ou Prólogo" /></label><label className="field"><span>Status</span><Select label="Status pessoal" value={quick.status} onChange={(status) => setQuick({ ...quick, status: status as UserStatus })} options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /></label></form>}
       {mode === 'manual' && <WorkForm value={manual} onChange={setManual} collections={collections} progressive />}
-      {['quick', 'manual', 'review'].includes(mode) && <Button disabled={busy || !saveTitle.trim()} onClick={() => void (mode === 'quick' ? submitQuick(true) : mode === 'manual' ? submitManual(true) : importMetadata(true))}>Pesquisar na biblioteca</Button>}
       </>}
       </fieldset>
     </Dialog>
@@ -451,15 +454,7 @@ function UrlMetadataPreview({ analysis, draft, setDraft, busy, persisting, onAni
 }) {
   const { metadata } = analysis
   const partial = !metadata.title && !metadata.description && !metadata.coverUrl
-  const debouncedCoverUrl = useDebouncedValue(draft.coverUrl, 420)
-  const [coverPreview, setCoverPreview] = useState<CoverResult>({ state: 'placeholder', dataUrl: null, source: 'none', cached: false })
-  useEffect(() => {
-    let active = true
-    if (!debouncedCoverUrl.trim()) { setCoverPreview({ state: 'placeholder', dataUrl: null, source: 'none', cached: false }); return () => { active = false } }
-    setCoverPreview({ state: 'placeholder', dataUrl: null, source: 'remote', cached: false })
-    void window.auri.covers.preview({ url: debouncedCoverUrl }).then((result) => { if (active) setCoverPreview(result) }).catch(() => { if (active) setCoverPreview({ state: 'error', dataUrl: null, source: 'remote', cached: false }) })
-    return () => { active = false }
-  }, [debouncedCoverUrl])
+  const coverPreview = useCoverPreview(draft.coverUrl)
   return <div className="url-metadata-preview">
     <div className="url-preview-summary">
       <div className="metadata-summary__cover" aria-busy={Boolean(draft.coverUrl) && coverPreview.state === 'placeholder'}>{coverPreview.dataUrl ? <img src={coverPreview.dataUrl} alt="" /> : draft.title.trim().charAt(0).toLocaleUpperCase('pt-BR') || 'L'}</div>

@@ -96,6 +96,13 @@ describe('revisão única de cadastro', () => {
     expect(onAddSource).not.toHaveBeenCalled()
   })
 
+  it('sem correspondência não afirma que a obra já pode existir', () => {
+    const html = renderToStaticMarkup(createElement(WorkCreationReview, { draft, review: { ...possible, candidates: [], canKeepSeparate: true }, busy: false, onOpen() {}, onAddSource() {}, onKeepSeparate() {} }))
+    expect(html).toContain('Nenhuma obra parecida encontrada')
+    expect(html).not.toContain('Esta obra pode já estar na sua biblioteca')
+    expect(buttons.some((button) => button.children === 'Criar nova obra')).toBe(true)
+  })
+
   it('oferece fonte somente com permissão forte e bloqueia manter separada', () => {
     const onAddSource = vi.fn()
     const review = { canKeepSeparate: false, candidates: [{ ...possible.candidates[0], canAddSource: true }] }

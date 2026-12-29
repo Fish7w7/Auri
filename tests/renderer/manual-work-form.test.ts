@@ -15,13 +15,26 @@ describe('cadastro manual progressivo', () => {
       includeCover: true
     }))
 
-    expect(html).toContain('Essencial')
-    expect(html).toContain('Somente o título é obrigatório. Você pode completar o restante depois.')
-    expect(html).toContain('+ Mais informações')
+    expect(html).toContain('Mais informações')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('work-form-source')
+    expect(html).not.toContain('work-form-cover')
     expect(html).not.toContain('Leitura e fonte')
     expect(html).not.toContain('Nota pessoal (0–10)')
     expect(isManualWorkValid({ title: '   ' })).toBe(false)
     expect(isManualWorkValid({ title: 'Obra' })).toBe(true)
+  })
+
+  it('mostra a capa e a fonte que serão salvas sem abrir as informações adicionais', () => {
+    const html = renderToStaticMarkup(createElement(ProgressiveWorkForm, {
+      value: { ...EMPTY_WORK_FORM, title: 'Regressão Absoluta', sourceName: 'ToonLivre', sourceUrl: 'https://www.toonlivre.net/regressao-absoluta', coverMode: 'remote', coverUrl: 'https://toonlivre.net/capa.webp' },
+      onChange() {}, collections: [], includeProgress: true, includeSource: true, includeCover: true
+    }))
+    expect(html).toContain('work-form-cover')
+    expect(html).toContain('ToonLivre')
+    expect(html).toContain('toonlivre.net/regressao-absoluta')
+    expect(html).toContain('aria-label="Alterar fonte"')
+    expect(html).not.toContain('Leitura e fonte')
   })
 
   it('submete dados essenciais ou opcionais preservados no mesmo estado', () => {
