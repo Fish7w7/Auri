@@ -1,3 +1,14 @@
+# Auri 1.17.1 — Títulos limpos
+
+> Na primeira abertura, o banco migra para o schema **6**, com backup automático antes. Versões anteriores não abrem a biblioteca migrada.
+
+### Correções
+
+- **Títulos sem capítulo nem nome do site.** Ao adicionar uma obra pela extensão, “O Conto do Erudito - Capítulo 162 | ToonLivre” vira “O Conto do Erudito”. As obras já salvas assim são corrigidas uma única vez, sem alterar progresso, fontes, histórico ou capa.
+- **Atualizar progresso pela extensão.** Avançar mais de 25 capítulos de uma vez não é mais recusado com “O Auri precisa que essa alteração seja confirmada no aplicativo”. A mudança fica no histórico e pode ser desfeita. Reduzir o progresso pela extensão continua recusado.
+
+Esta versão mantém a Auri Extension Embedded **0.5.0** e o Auri Protocol 0.3.0.
+
 # Auri 1.17.0 — Avisos de capítulos
 
 ### Novidades
