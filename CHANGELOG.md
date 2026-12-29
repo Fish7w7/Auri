@@ -1,3 +1,19 @@
+# Auri 1.18.0 — Adicionar com tudo à vista
+
+### Novidades
+
+- **Janela de adicionar obra renovada.** Pela extensão, a capa, o título, o capítulo e a fonte detectados aparecem logo na abertura. **Alterar** leva direto aos campos da fonte.
+- **Extensão que se atualiza sozinha.** No Chrome e no Brave, o primeiro clique no ícone depois de uma atualização do Auri recarrega a extensão. Não é mais preciso passar pela página de extensões.
+
+### Melhorias
+
+- Tipo, status e capítulo ficam na mesma linha, **Mais informações** mostra o que há dentro e **Pesquisar na biblioteca** foi para o rodapé.
+- As setas dos campos de seleção estão alinhadas em todo o aplicativo, e as caixas de marcação seguem o tema.
+- A conferência de duplicatas não diz mais que a obra pode já existir quando nada parecido foi encontrado.
+- Inclui a Auri Extension Embedded **0.6.0**.
+
+Esta versão mantém o schema **6**.
+
 # Auri 1.17.1 — Títulos limpos
 
 > Na primeira abertura, o banco migra para o schema **6**, com backup automático antes. Versões anteriores não abrem a biblioteca migrada.
