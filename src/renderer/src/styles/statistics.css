@@ -15,6 +15,7 @@
 }
 
 .statistics-page .page-header { margin: 0; }
+.statistics-page .page-header__actions { flex-shrink: 0; }
 .statistics-page .page-header p { font-size: .91rem; }
 .statistics-filters {
   display: flex;

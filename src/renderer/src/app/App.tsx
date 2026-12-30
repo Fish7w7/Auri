@@ -14,6 +14,7 @@ import { SettingsPage } from '../pages/SettingsPage'
 import { WorkPage } from '../pages/WorkPage'
 import { CollectionsPage } from '../pages/CollectionsPage'
 import { StatisticsPage } from '../pages/StatisticsPage'
+import { RetrospectivePage } from '../pages/RetrospectivePage'
 import { KeyboardShortcutsProvider } from './keyboard-shortcuts'
 import { QuickSearchDialog } from '../components/library/QuickSearchDialog'
 import { WindowTitleBar } from '../components/shell/WindowTitleBar'
@@ -27,7 +28,7 @@ import { navigateToWork } from './navigation'
 import { rememberChapterNotice } from './chapter-notices'
 import type { WorkCommand } from '../lib/quick-search'
 
-const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'returned', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, returned: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [], firstSteps: null, chapterAutoCheck: true, chapterAutoCheckInterval: '24h', chapterNotifications: true }
+const DEFAULT_SETTINGS: AppSettings = { libraryView: 'grid', librarySort: 'last_read_desc', cardSize: 'medium', sidebarCompact: false, cinematicIntro: true, closeToTray: false, coverCacheMaxMb: 500, backupAutomatic: true, backupFrequency: 'daily', backupRetention: 10, backupDirectory: null, homePreferences: { sectionOrder: ['continueReading', 'returned', 'recent', 'favorites', 'recentlyAdded'], enabledSections: { continueReading: true, returned: true, recent: true, favorites: true, recentlyAdded: false }, pinnedCollectionIds: [] }, recentWorkIds: [], firstSteps: null, chapterAutoCheck: true, chapterAutoCheckInterval: '24h', chapterNotifications: true, retrospectiveDismissedYear: null }
 const EMPTY_SUMMARY: LibrarySummary = { total: 0, favorite: 0, byStatus: { want_to_read: 0, reading: 0, paused: 0, waiting: 0, completed: 0, dropped: 0 } }
 
 export function App() {
@@ -151,8 +152,8 @@ function AppShell() {
     {ready && <AppContext.Provider value={context}><ChapterTrackingProvider><KeyboardShortcutsProvider paused={!introComplete} onQuickSearch={() => {
     if (quickSearchOpen) document.querySelector<HTMLInputElement>('.quick-search input')?.focus()
     else setQuickSearchOpen(true)
-  }} onAddWork={() => dispatchAddDialog({ type: 'open-manual' })} canAddWork={route.page !== 'settings'}><div className="app-shell" inert={!introComplete}>
-      <Sidebar route={route} summary={summary} compact={settings.sidebarCompact} onToggleCompact={() => void updateSettings({ sidebarCompact: !settings.sidebarCompact })} />
+  }} onAddWork={() => dispatchAddDialog({ type: 'open-manual' })} canAddWork={route.page !== 'settings' && route.page !== 'retrospective'}><div className="app-shell" inert={!introComplete}>
+      {route.page !== 'retrospective' && <Sidebar route={route} summary={summary} compact={settings.sidebarCompact} onToggleCompact={() => void updateSettings({ sidebarCompact: !settings.sidebarCompact })} />}
       <main className="app-content" id="main-content">
         {route.page === 'home' && <HomePage onInitialReady={introComplete ? undefined : markHomeReady} />}
         {route.page === 'library' && (route.view === 'sources' ? <LibrarySourcesPage /> : <LibraryPage key={`${route.status ?? 'all'}:${route.favorite ?? false}:${route.sort ?? 'default'}:${route.pendingChapters ?? 0}:${route.notice ?? ''}`} initialStatus={route.status} initialFavorite={route.favorite} initialSort={route.sort} initialPendingChapters={route.pendingChapters} initialNotice={route.notice} />)}
@@ -160,6 +161,7 @@ function AppShell() {
         {route.page === 'settings' && <SettingsPage key={route.section ?? ''} initialSection={route.section} />}
         {route.page === 'collections' && <CollectionsPage collectionId={route.id} />}
         {route.page === 'statistics' && <StatisticsPage />}
+        {route.page === 'retrospective' && <RetrospectivePage key={route.year} year={route.year} />}
         {route.page === 'work' && <WorkPage key={route.id} id={route.id} command={workCommand?.id === route.id ? workCommand.action : undefined} onCommandHandled={clearWorkCommand} onInitialReady={introComplete ? undefined : markWorkReady} />}
       </main>
       <AddWorkDialog open={introComplete && addDialog.open} draft={addDialog.draft} onClose={() => dispatchAddDialog({ type: 'close' })} onCreated={refreshData} />

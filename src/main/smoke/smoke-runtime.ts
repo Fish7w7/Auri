@@ -125,6 +125,7 @@ export function createSmokeIpcOptions(app: App, context: AppContext, environment
     selectBackupDirectory: async () => null,
     selectRestoreFile: async () => null,
     selectExportFile: async () => null,
+    selectPosterFile: async () => null,
     searchLibrary: (request: unknown) => {
       if ((request as { query?: string })?.query === 'E2E IPC ERROR') throw new Error('Falha de busca injetada pelo smoke.')
       return context.services.library.searchWorks(request)

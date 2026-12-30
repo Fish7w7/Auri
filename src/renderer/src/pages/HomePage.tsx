@@ -6,6 +6,7 @@ import { navigate, navigateToWork } from '../app/navigation'
 import { acknowledgeHomeNavigationSnapshot, peekHomeNavigationSnapshot, saveHomeNavigationSnapshot } from '../app/navigation-session'
 import { HomeChapterBar } from '../components/chapters/HomeChapterBar'
 import { HomeWorkCard } from '../components/home/HomeWorkCard'
+import { RetrospectiveCard } from '../components/home/RetrospectiveCard'
 import { Button } from '../components/ui/Button'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { useToast } from '../components/ui/Toast'
@@ -137,6 +138,7 @@ export function HomePage({ onInitialReady }: { onInitialReady?: () => void } = {
 
   return <div className="page home-page" ref={pageRef}><header className="page-header"><div><span className="page-kicker">Sua leitura, no seu ritmo</span><h1 tabIndex={-1}>Home</h1><p>Continue de onde parou e acesse sua biblioteca rapidamente.</p></div><div className="page-header__actions"><Button onClick={() => setCustomizing(true)}>Editar Home</Button><Button icon="library" onClick={() => navigate('/library')}>Ver Biblioteca</Button></div></header>
     <HomeChapterBar />
+    <RetrospectiveCard />
     {sections.map((section, index) => <Fragment key={section.key}>
       <HomeSection section={section} actions={actions.handlers} reading={section.key === 'continueReading' ? data.reading : undefined} resume={resume} onHide={(work) => void hideFromHome(work)} onResumeReading={(work) => void resumeReading(work)} />
       {index === 0 && <FirstStepsCard />}

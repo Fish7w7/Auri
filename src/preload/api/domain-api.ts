@@ -131,7 +131,10 @@ export const domainApi: Omit<AuriApi, 'system' | 'settings' | 'desktopCommands' 
     query: (request) => invoke(IPC_CHANNELS.library.query, request),
     summary: () => invoke(IPC_CHANNELS.library.summary),
     home: (request) => invoke(IPC_CHANNELS.library.home, request),
-    statistics: (request) => invoke(IPC_CHANNELS.library.statistics, request)
+    statistics: (request) => invoke(IPC_CHANNELS.library.statistics, request),
+    retrospective: (request) => invoke(IPC_CHANNELS.library.retrospective, request),
+    retrospectiveYears: () => invoke(IPC_CHANNELS.library.retrospectiveYears),
+    saveRetrospectivePoster: (request) => invoke(IPC_CHANNELS.library.saveRetrospectivePoster, request)
   },
   chapters: {
     overview: () => invoke(IPC_CHANNELS.chapters.overview),

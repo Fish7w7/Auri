@@ -20,6 +20,7 @@ As fontes dessas informações são o [package.json](../package.json), a [config
 - [Updater em desenvolvimento](development/updater.md): simulação local dos estados de atualização.
 - [Extensão do navegador](development/browser-extension.md): pacote oficial, instâncias existentes, navegação manual, IPC e separação PROD/DEV.
 - [Verificação de capítulos](development/chapter-checks.md): fontes compatíveis, regra única de contagem, filtro da Biblioteca, lote, persistência e retorno à Home e à Biblioteca.
+- [Retrospectiva do ano](development/retrospective.md): quando aparece, o que conta como leitura e quais cenas entram.
 - [Build e publicação](development/release.md): preparação, empacotamento local, auditoria, limpeza de outputs e publicação.
 
 ## Releases

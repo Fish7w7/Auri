@@ -64,6 +64,24 @@ describe('estatísticas da biblioteca', () => {
     expect(onlyReading.timeline.filter(({ chapters }) => chapters > 0)).toEqual([{ start: '2026-08-17', chapters: 8, works: 1 }])
   })
 
+  it('mostra o mesmo total da retrospectiva do ano', () => {
+    const fixture = setup()
+    const { library, progress } = fixture.services
+    for (const [index, title] of ['Alfa', 'Beta', 'Gama'].entries()) {
+      const work = createMinimalWork(fixture, title, '10')
+      for (const [step, chapterLabel] of ['22', '23', '90', '95'].entries()) {
+        progress.updateProgress({ workId: work.id, chapterLabel, confirmSuspicious: true, occurredAt: new Date(2026, 2 + step, 3 + index, 23, 30).toISOString() })
+      }
+    }
+    const now = new Date(2027, 0, 10)
+    const statistics = library.getStatistics({ period: 'all', groupBy: 'month' }, now)
+    const retrospective = library.getRetrospective({ year: 2026 }, now)!
+    expect(statistics.activity.chapters).toBe(54)
+    expect(retrospective.chapters).toBe(statistics.activity.chapters)
+    expect(retrospective.adjustments).toEqual(statistics.adjustments)
+    expect(statistics.timeline.map(({ start, chapters }) => [start, chapters])).toEqual([['2026-03-01', 36], ['2026-04-01', 3], ['2026-05-01', 0], ['2026-06-01', 15]])
+  })
+
   it('aplica os intervalos ao histórico e exclui da leitura as obras na Lixeira até restaurá-las', () => {
     const fixture = setup()
     const work = createMinimalWork(fixture)

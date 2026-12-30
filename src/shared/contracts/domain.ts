@@ -302,5 +302,11 @@ export interface DomainApi {
     summary(): Promise<LibrarySummary>
     home(request?: HomeRequest): Promise<HomeData>
     statistics(request: import('./reading-statistics').ReadingStatisticsRequest): Promise<import('./reading-statistics').ReadingStatistics>
+    /** `null` quando o ano ainda não abriu ou tem pouca leitura. */
+    retrospective(request: import('./retrospective').RetrospectiveRequest): Promise<import('./retrospective').ReadingRetrospective | null>
+    /** Anos com retrospectiva disponível, do mais recente ao mais antigo. */
+    retrospectiveYears(): Promise<number[]>
+    /** Devolve `null` quando a pessoa cancela a escolha do arquivo. */
+    saveRetrospectivePoster(request: import('./retrospective').RetrospectivePosterRequest): Promise<{ path: string } | null>
   }
 }

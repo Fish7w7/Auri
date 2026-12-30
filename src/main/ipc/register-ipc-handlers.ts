@@ -58,6 +58,7 @@ export interface IpcHandlerOptions {
   selectExportFile?(event: IpcMainInvokeEvent, kind: 'json' | 'csv'): Promise<string | null>
   selectImportFile?(event: IpcMainInvokeEvent): Promise<string | null>
   selectDiagnosticFile?(event: IpcMainInvokeEvent): Promise<string | null>
+  selectPosterFile?(event: IpcMainInvokeEvent): Promise<string | null>
   searchLibrary?(request: unknown): unknown
 }
 
@@ -203,6 +204,19 @@ export function registerIpcHandlers(services: IpcServices, logger: Logger, optio
     [IPC_CHANNELS.library.summary, () => services.library.getSummary()],
     [IPC_CHANNELS.library.home, (request) => services.library.getHome(request)],
     [IPC_CHANNELS.library.statistics, (request) => services.library.getStatistics(request)],
+    [IPC_CHANNELS.library.retrospective, (request) => services.library.getRetrospective(request)],
+    [IPC_CHANNELS.library.retrospectiveYears, () => services.library.listRetrospectiveYears()],
+    [IPC_CHANNELS.library.saveRetrospectivePoster, async (request, event) => {
+      const poster = services.library.parseRetrospectivePoster(request)
+      let destination = options.selectPosterFile ? await options.selectPosterFile(event) : null
+      if (!options.selectPosterFile) {
+        const owner = BrowserWindow.fromWebContents(event.sender)
+        const picker = { title: 'Salvar pôster', defaultPath: `Meu ${poster.year} no ${APP_BRAND.name}.png`, filters: [{ name: 'Imagem PNG', extensions: ['png'] }] }
+        const result = owner ? await dialog.showSaveDialog(owner, picker) : await dialog.showSaveDialog(picker)
+        destination = result.canceled ? null : result.filePath ?? null
+      }
+      return destination ? services.library.saveRetrospectivePoster(destination, poster) : null
+    }],
     [IPC_CHANNELS.chapters.overview, () => services.chapters.overview()],
     [IPC_CHANNELS.chapters.check, (request) => services.chapters.startCheck(request)],
     [IPC_CHANNELS.chapters.checkState, () => services.chapters.getState()],

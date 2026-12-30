@@ -44,7 +44,9 @@ export const appSettingsSchema = z.object({
   firstSteps: firstStepsSchema.nullable().default(null).catch(null),
   chapterAutoCheck: z.boolean().default(true),
   chapterAutoCheckInterval: chapterAutoCheckIntervalSchema.default('24h'),
-  chapterNotifications: z.boolean().default(true)
+  chapterNotifications: z.boolean().default(true),
+  /** Ano da retrospectiva que a pessoa dispensou da Home. */
+  retrospectiveDismissedYear: z.number().int().nullable().default(null).catch(null)
 })
 
 export const updateSettingsSchema = z.object({
@@ -63,5 +65,6 @@ export const updateSettingsSchema = z.object({
   recentWorkIds: recentWorkIdsSchema.optional(),
   chapterAutoCheck: z.boolean().optional(),
   chapterAutoCheckInterval: chapterAutoCheckIntervalSchema.optional(),
-  chapterNotifications: z.boolean().optional()
+  chapterNotifications: z.boolean().optional(),
+  retrospectiveDismissedYear: z.number().int().nullable().optional()
 })

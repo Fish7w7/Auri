@@ -18,6 +18,7 @@ export type AppRoute =
   | { page: 'library'; status?: UserStatus; favorite?: boolean; sort?: LibrarySort; pendingChapters?: 1 | 5; notice?: string; view?: 'sources' }
   | { page: 'trash' }
   | { page: 'statistics' }
+  | { page: 'retrospective'; year: number }
   | { page: 'settings'; section?: SettingsSection }
   | { page: 'collections'; id?: string }
   | { page: 'work'; id: string }
@@ -35,6 +36,7 @@ export function parseRoute(hash = window.location.hash): AppRoute {
   }
   if (path[0] === 'trash') return { page: 'trash' }
   if (path[0] === 'statistics') return { page: 'statistics' }
+  if (path[0] === 'retrospective' && /^2\d{3}$/.test(path[1] ?? '')) return { page: 'retrospective', year: Number(path[1]) }
   if (path[0] === 'settings') {
     return { page: 'settings', section: isSettingsSection(path[1]) ? path[1] : undefined }
   }
@@ -72,6 +74,12 @@ export function navigateFromWork(workId: string): void {
   changeRoute(target.path)
   if (target.path === '/') armHomeReturn()
   if (target.libraryContextId !== undefined) armLibraryContextReturn(target.libraryContextId)
+}
+
+/** Volta pelo histórico, que devolve a Home e Estatísticas como estavam. */
+export function navigateBack(): void {
+  if (window.history.length > 1) window.history.back()
+  else navigate('/')
 }
 
 export function currentNavigationPath(hash = window.location.hash): string {

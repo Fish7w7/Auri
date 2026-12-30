@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { MediaType, ReadingStatistics, ReadingStatisticsRequest, UserStatus } from '@shared/contracts'
 import { subscribeToDataChanges } from '../app/data-changes'
-import { navigateToWork } from '../app/navigation'
+import { navigate, navigateToWork } from '../app/navigation'
 import { ActivityChart } from '../components/statistics/ActivityChart'
 import { WorkCover } from '../components/work/WorkCover'
 import { Button } from '../components/ui/Button'
@@ -30,6 +30,12 @@ export function StatisticsPage() {
   const [filters, setFilters] = useState<ReadingStatisticsRequest>(DEFAULT_FILTERS)
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [retry, setRetry] = useState(0)
+  const [retrospectiveYears, setRetrospectiveYears] = useState<number[]>([])
+  useEffect(() => {
+    let active = true
+    void window.auri.library.retrospectiveYears().then((years) => { if (active) setRetrospectiveYears(years) }, () => undefined)
+    return () => { active = false }
+  }, [])
   useEffect(() => {
     let revision = 0
     const load = async () => {
@@ -50,7 +56,7 @@ export function StatisticsPage() {
   const data = state?.data
   const resetFilters = () => setFilters(DEFAULT_FILTERS)
   return <div className="page statistics-page"><div className="statistics-dashboard">
-    <header className="page-header"><div><span className="page-kicker">Seu ritmo de leitura</span><h1>Estatísticas</h1><p>Um panorama da sua biblioteca e do seu progresso ao longo do tempo.</p></div></header>
+    <header className="page-header"><div><span className="page-kicker">Seu ritmo de leitura</span><h1>Estatísticas</h1><p>Um panorama da sua biblioteca e do seu progresso ao longo do tempo.</p></div>{retrospectiveYears.length > 0 && <div className="page-header__actions">{retrospectiveYears.slice(0, 3).map((year) => <Button key={year} icon="star" onClick={() => navigate(`/retrospective/${year}`)}>{`Retrospectiva ${year}`}</Button>)}</div>}</header>
     <div className="statistics-filters" aria-label="Filtros das estatísticas">
       <div className="statistics-filter-group">
         <span className="statistics-filter-label">Período da atividade</span>

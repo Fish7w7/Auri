@@ -1,14 +1,19 @@
+import { writeFile } from 'node:fs/promises'
 import type {
   HomeData,
   HomeRequest,
   LibraryQuery,
   LibrarySummary,
+  ReadingRetrospective,
   ReadingStatistics,
+  RetrospectivePosterRequest,
   ListWorksRequest,
   SearchLibraryRequest
 } from '@shared/contracts'
 import { homeRequestSchema, libraryQuerySchema, listWorksSchema, searchLibrarySchema } from '@shared/schemas/domain'
 import { readingStatisticsSchema } from '@shared/schemas/reading-statistics'
+import { retrospectivePosterSchema, retrospectiveRequestSchema } from '@shared/schemas/retrospective'
+import { isRetrospectiveOpen } from '@shared/retrospective'
 import type { Source, Work } from '@shared/types/domain'
 import { summarizeReadingSources } from '@shared/reading-sources'
 import { normalizeSearchText } from '@shared/utils/normalize-search-text'
@@ -16,6 +21,7 @@ import type { WorkRepository } from '../database/repositories/work-repository'
 import type { CollectionRepository } from '../database/repositories/collection-repository'
 import type { SourceRepository } from '../database/repositories/source-repository'
 import type { ChapterTrackingService } from './chapter-tracking/chapter-tracking-service'
+import { buildRetrospective } from './reading-retrospective'
 import { statisticsStart, summarizeReading } from './reading-statistics'
 import { parseDomainInput } from './service-utils'
 
@@ -61,6 +67,25 @@ export class LibraryService {
     const start = statisticsStart(period, now)
     const advances = this.works.listProgressAdvances({ start, end: new Date(now.getTime() + 1), mediaType, status })
     return { library: this.works.getLibraryTotals({ mediaType, status }), ...summarizeReading(advances, groupBy, start, now) }
+  }
+
+  getRetrospective(input: unknown, now = new Date()): ReadingRetrospective | null {
+    const { year } = parseDomainInput(retrospectiveRequestSchema, input)
+    if (!isRetrospectiveOpen(year, now)) return null
+    return buildRetrospective(year, this.works.listProgressAdvances({ start: new Date(year, 0, 1), end: new Date(year + 1, 0, 1) }))
+  }
+
+  listRetrospectiveYears(now = new Date()): number[] {
+    return this.works.listProgressYears().filter((year) => this.getRetrospective({ year }, now) !== null)
+  }
+
+  parseRetrospectivePoster(input: unknown): RetrospectivePosterRequest {
+    return parseDomainInput(retrospectivePosterSchema, input)
+  }
+
+  async saveRetrospectivePoster(path: string, { image }: RetrospectivePosterRequest): Promise<{ path: string }> {
+    await writeFile(path, image)
+    return { path }
   }
 
   getHome(input?: unknown): HomeData {

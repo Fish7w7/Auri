@@ -112,7 +112,10 @@ export const IPC_CHANNELS = {
     query: 'auri:library:query',
     summary: 'auri:library:summary',
     home: 'auri:library:home',
-    statistics: 'auri:library:statistics'
+    statistics: 'auri:library:statistics',
+    retrospective: 'auri:library:retrospective',
+    retrospectiveYears: 'auri:library:retrospective-years',
+    saveRetrospectivePoster: 'auri:library:save-retrospective-poster'
   },
   chapters: {
     overview: 'auri:chapters:overview',
