@@ -3,7 +3,7 @@ import type { Work } from '@shared/contracts'
 import { navigate } from '../app/navigation'
 import { ConfirmDialog } from '../components/ui/Dialog'
 import { useToast } from '../components/ui/Toast'
-import { mapDomainError } from '../lib/format'
+import { describeProgressChange, mapDomainError } from '../lib/format'
 
 export function useWorkActions(refresh: () => void, onOpen: (work: Work) => void = (work) => navigate(`/work/${work.id}`)) {
   const { showToast } = useToast()
@@ -27,7 +27,7 @@ export function useWorkActions(refresh: () => void, onOpen: (work: Work) => void
       refresh()
       showToast({
         kind: 'success',
-        message: `Progresso atualizado para ${result.progress.chapter?.label}.`,
+        message: describeProgressChange(result.history),
         dedupeKey: `progress:${work.id}`,
         action: {
           label: 'Desfazer',

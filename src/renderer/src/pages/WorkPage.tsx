@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useChapterTracking, useWorkChapterTracking } from '../app/chapter-tracking'
 import type { ReadingHistory, Source, UserStatus, Work, WorkDetails } from '@shared/contracts'
 import { useAppContext } from '../app/app-context'
@@ -19,13 +19,14 @@ import { KeyboardMenu } from '../components/ui/KeyboardMenu'
 import { ErrorState } from '../components/ui/States'
 import { useToast } from '../components/ui/Toast'
 import { Select } from '../components/ui/Select'
-import { MEDIA_TYPE_LABELS, PUBLICATION_LABELS, STATUS_LABELS, mapDomainError } from '../lib/format'
+import { MEDIA_TYPE_LABELS, PUBLICATION_LABELS, STATUS_LABELS, describeProgressChange, mapDomainError } from '../lib/format'
 import { createAmbience } from '../lib/cover-ambience'
 import { selectResumeSource } from '../lib/source-selection'
 import { useReadingResume } from '../hooks/use-reading-resume'
 import { BrandMark } from '../components/shell/BrandMark'
 import { subscribeToDataChanges } from '../app/data-changes'
 import { consumeSourceFix, subscribeToSourceFix } from '../app/source-fix'
+import { groupHistoryBursts } from '@shared/progress-burst'
 import type { SeriesPage } from '@shared/series-page'
 import type { WorkCommand } from '../lib/quick-search'
 
@@ -107,6 +108,7 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
   }, [command, details, onCommandHandled, pageState])
 
   const bestSource = selectResumeSource(details?.sources ?? [])
+  const historyEntries = useMemo(() => groupHistoryBursts(history), [history])
 
   if (pageState === 'loading') return <WorkSkeleton />
   if (pageState === 'not-found') return <div className="page"><ErrorState title="Esta obra não foi encontrada." description="O endereço pode estar antigo ou a obra pode ter sido excluída permanentemente." onRetry={() => navigateFromWork(id)} /></div>
@@ -149,7 +151,7 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
     try {
       const result = await window.auri.progress[action]({ workId: work.id })
       if (!result.applied) return
-      showToast({ kind: 'success', message: `Progresso atualizado para ${result.progress.chapter?.label}.`, dedupeKey: `progress:${work.id}`, action: { label: 'Desfazer', onClick: async () => { await window.auri.progress.undo({ historyId: result.history.id }); reload(); showToast({ kind: 'info', message: 'Alteração desfeita.' }) } } }); reload()
+      showToast({ kind: 'success', message: describeProgressChange(result.history), dedupeKey: `progress:${work.id}`, action: { label: 'Desfazer', onClick: async () => { await window.auri.progress.undo({ historyId: result.history.id }); reload(); showToast({ kind: 'info', message: 'Alteração desfeita.' }) } } }); reload()
     } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) }
   }
   const openSource = (source: Source) => resume.openSource(source, details.sources)
@@ -184,7 +186,7 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
       <Section title="Coleções" action="Gerenciar coleções" onAction={() => setCollectionsOpen(true)}><ChipList personal items={details.collections.map((collection) => ({ id: collection.id, label: collection.name }))} onRemove={(collectionId) => void removeRelation(() => window.auri.collections.removeWork({ workId: work.id, collectionId }), reload, showToast)} empty="Nenhuma coleção associada." /></Section>
       <Section title="Fontes" action="Adicionar fonte" onAction={() => { setEditingSource(null); setDialog('source') }}><div className="source-list">{details.sources.map((source) => <article className={`source-row source-row--${source.status}`} key={source.id}><div className="source-row__main"><div><strong>{source.isPreferred && <span title="Fonte preferida">★ </span>}{source.name || source.domain}</strong><span>{SOURCE_STATUS[source.status]}</span></div><p>{LANGUAGES[source.language ?? ''] ?? source.language ?? 'Idioma não informado'} · {source.domain}</p><SeriesPageNote page={seriesPages[source.id]} />{source.lastUsedAt && <small>Último uso: {new Intl.DateTimeFormat('pt-BR').format(new Date(source.lastUsedAt))}</small>}</div>{seriesPages[source.id] && !seriesPages[source.id].url ? <Button onClick={() => { setEditingSource(source); setDialog('source') }}>Corrigir endereço</Button> : <Button disabled={!source.lastReadUrl && !source.seriesUrl} title={seriesPages[source.id]?.url ? `Abre a página da obra: ${seriesPages[source.id]?.url}` : 'Abre a página da obra nesta fonte'} onClick={() => void openSource(source)}>Abrir obra</Button>}<KeyboardMenu className="source-menu" label={`Ações de ${source.name || source.domain}`}><button onClick={() => { setEditingSource(source); setDialog('source') }}>Editar</button>{!source.isPreferred && source.status === 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.setPreferred({ sourceId: source.id }), 'Fonte definida como preferida.', reload, showToast)}>Definir como preferida</button>}{source.status === 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.markUnavailable({ sourceId: source.id }), 'Fonte marcada como indisponível.', reload, showToast)}>Marcar como indisponível</button>}{source.status !== 'active' && <button onClick={() => void sourceAction(() => window.auri.sources.reactivate({ sourceId: source.id }), 'Fonte reativada.', reload, showToast)}>Reativar</button>}{source.status !== 'archived' && <button onClick={() => void sourceAction(() => window.auri.sources.archive({ sourceId: source.id }), 'Fonte arquivada.', reload, showToast)}>Arquivar</button>}<button className="is-danger" onClick={() => setDeleteSource(source)}>Excluir permanentemente</button></KeyboardMenu></article>)}</div>{details.sources.length === 0 && <p className="inline-empty">Nenhuma fonte cadastrada.</p>}</Section>
       <NoteSection title="Minha nota" value={work.notes ?? ''} placeholder="Escreva suas impressões sobre a obra." onSave={async (value) => { await window.auri.works.update({ id: work.id, notes: value || null }); reload() }} />
-      <Section title="Histórico" id="work-history">{historyError ? <div className="section-error"><p>Não foi possível carregar o histórico.</p><Button onClick={() => void loadHistory()}>Tentar novamente</Button></div> : <HistoryList history={history.slice(0, historyLimit)} onUndo={async (historyId) => { try { await window.auri.progress.undo({ historyId }); showToast({ kind: 'info', message: 'Alteração desfeita.' }); reload() } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) } }} />}{history.length > historyLimit && <Button onClick={() => setHistoryLimit((value) => value + 20)}>Mostrar mais</Button>}</Section>
+      <Section title="Histórico" id="work-history">{historyError ? <div className="section-error"><p>Não foi possível carregar o histórico.</p><Button onClick={() => void loadHistory()}>Tentar novamente</Button></div> : <HistoryList history={historyEntries.slice(0, historyLimit)} onUndo={async (historyId) => { try { await window.auri.progress.undo({ historyId }); showToast({ kind: 'info', message: 'Alteração desfeita.' }); reload() } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) } }} />}{historyEntries.length > historyLimit && <Button onClick={() => setHistoryLimit((value) => value + 20)}>Mostrar mais</Button>}</Section>
     </div>
 
     {dialog === 'edit' && <WorkEditorDialog open details={details} onClose={() => setDialog(null)} onSaved={reload} />}

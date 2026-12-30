@@ -1,4 +1,4 @@
-import type { MediaType, UserStatus } from '@shared/contracts'
+import type { MediaType, ReadingHistory, UserStatus } from '@shared/contracts'
 
 export const STATUS_LABELS: Record<UserStatus, string> = {
   want_to_read: 'Quero ler',
@@ -120,4 +120,10 @@ export function mapDomainError(error: unknown): string {
     default:
       return error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
   }
+}
+
+/** Depois de vários cliques em “+1”, mostra o trecho todo: é ele que o Desfazer reverte. */
+export function describeProgressChange({ oldChapter, newChapter }: Pick<ReadingHistory, 'oldChapter' | 'newChapter'>): string {
+  const advanced = oldChapter?.number != null && newChapter?.number != null && newChapter.number - oldChapter.number > 1
+  return advanced ? `Progresso atualizado de ${oldChapter.label} para ${newChapter.label}.` : `Progresso atualizado para ${newChapter?.label}.`
 }

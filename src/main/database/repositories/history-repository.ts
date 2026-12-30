@@ -40,6 +40,13 @@ export class HistoryRepository {
     return history
   }
 
+  /** Leva um avanço já registrado até um capítulo mais recente. */
+  extend(history: ReadingHistory): void {
+    this.db
+      .prepare('UPDATE reading_history SET new_chapter_label = ?, new_chapter_number = ?, occurred_at = ? WHERE id = ?')
+      .run(history.newChapter?.label ?? null, history.newChapter?.number ?? null, history.occurredAt, history.id)
+  }
+
   findById(id: string): ReadingHistory | null {
     const row = this.db
       .prepare(`SELECT ${HISTORY_COLUMNS} FROM reading_history WHERE id = ?`)

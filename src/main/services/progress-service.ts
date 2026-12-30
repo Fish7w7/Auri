@@ -19,6 +19,7 @@ import type {
   SuspiciousProgressReason,
   Work
 } from '@shared/types/domain'
+import { isWithinIncrementBurst } from '@shared/progress-burst'
 import { normalizeChapterInput } from '@shared/utils/normalize-chapter'
 import { normalizeSourceUrl } from '@shared/utils/normalize-source-url'
 import type { HistoryRepository } from '../database/repositories/history-repository'
@@ -27,6 +28,9 @@ import type { WorkRepository } from '../database/repositories/work-repository'
 import { generateId, parseDomainInput, utcNow, type Clock, type IdGenerator } from './service-utils'
 
 export class ProgressService {
+  /** Último avanço por “+1” de cada obra. Só ele pode ser estendido pelo próximo clique. */
+  private readonly lastIncrements = new Map<string, string>()
+
   constructor(
     private readonly db: Database.Database,
     private readonly works: WorkRepository,
@@ -102,12 +106,25 @@ export class ProgressService {
     const inferredSource = request.sourceId === undefined
       ? this.sources.findLastUsedByWork(work.id) ?? this.sources.listByWork(work.id).find((source) => source.status !== 'archived' && source.isPreferred) ?? null
       : null
-    return this.updateProgress({
-      ...request,
-      sourceId: request.sourceId === undefined ? inferredSource?.id ?? null : request.sourceId,
-      chapterLabel: String(next),
-      confirmSuspicious: true
-    })
+    const sourceId = request.sourceId === undefined ? inferredSource?.id ?? null : request.sourceId
+    const occurredAt = request.occurredAt ?? this.clock()
+    const burst = request.note || request.occurredAt ? null : this.findOpenIncrement(work, sourceId, occurredAt)
+    const result = burst
+      ? this.applyProgressChange({
+          work, chapter: this.normalizeChapter(String(next)), source: this.resolveSource(sourceId, work.id),
+          note: null, occurredAt, eventType: 'progress_update', extend: burst
+        })
+      : this.updateProgress({ ...request, sourceId, occurredAt, chapterLabel: String(next), confirmSuspicious: true })
+    if (result.applied) this.lastIncrements.set(work.id, result.history.id)
+    return result
+  }
+
+  /** Cliques seguidos em “+1” são uma alteração só, desde que nada mais tenha mexido no progresso. */
+  private findOpenIncrement(work: Work, sourceId: string | null, now: string): ReadingHistory | null {
+    const latest = this.history.findLatestByWork(work.id)
+    if (!latest || latest.id !== this.lastIncrements.get(work.id)) return null
+    const untouched = latest.sourceId === sourceId && this.sameChapter(latest.newChapter, work.lastReadChapter)
+    return untouched && isWithinIncrementBurst(latest.occurredAt, now) ? latest : null
   }
 
   decrementProgress(input: unknown): ProgressUpdateResult {
@@ -209,9 +226,11 @@ export class ProgressService {
     occurredAt: string
     eventType: 'initial_progress' | 'progress_update' | 'correction'
     sourceLastReadUrl?: string | null
+    /** Registro existente que passa a ir até o novo capítulo, em vez de criar outro. */
+    extend?: ReadingHistory
   }): ProgressUpdateResult {
     const createdAt = this.clock()
-    const event: ReadingHistory = {
+    const event: ReadingHistory = input.extend ? { ...input.extend, newChapter: input.chapter, occurredAt: input.occurredAt } : {
       id: this.idGenerator(),
       workId: input.work.id,
       sourceId: input.source?.id ?? null,
@@ -236,7 +255,8 @@ export class ProgressService {
           updatedAt: input.occurredAt
         })
       } else if (input.source) this.sources.touchLastUsed(input.source.id, input.occurredAt)
-      this.history.create(event)
+      if (input.extend) this.history.extend(event)
+      else this.history.create(event)
       return this.resultFor(input.work.id, event)
     })
     return update.immediate()
