@@ -1012,7 +1012,7 @@ dt { color: var(--text-muted); } dd { margin: 0; min-width: 0; overflow: hidden;
 .status-select { width: 220px; display: grid; gap: 7px; margin-top: 26px; }
 .status-select span { color: var(--text-muted); font-size: .68rem; font-weight: 720; letter-spacing: .08em; text-transform: uppercase; }
 .status-select select { font-weight: 650; }
-.progress-stage { min-height: 165px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 28px; padding: 26px 30px; border-radius: var(--radius-lg); background: linear-gradient(125deg, var(--surface-elevated), var(--surface)); box-shadow: inset 0 0 0 1px var(--border); }
+.progress-stage { flex: 0 0 auto; min-height: 165px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 28px; padding: 26px 30px; border-radius: var(--radius-lg); background: linear-gradient(125deg, var(--surface-elevated), var(--surface)); box-shadow: inset 0 0 0 1px var(--border); }
 .progress-stage > div:first-child { display: grid; justify-items: start; }
 .progress-stage > div:first-child > span { color: var(--text-secondary); font-size: .72rem; }
 .progress-number { margin: 2px 0; padding: 0; border: 0; color: var(--text-primary); background: transparent; font-size: 3.15rem; font-weight: 780; line-height: 1.15; letter-spacing: -.05em; }
