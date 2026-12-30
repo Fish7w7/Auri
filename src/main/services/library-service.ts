@@ -3,6 +3,7 @@ import type {
   HomeRequest,
   LibraryQuery,
   LibrarySummary,
+  ReadingStatistics,
   ListWorksRequest,
   SearchLibraryRequest
 } from '@shared/contracts'
@@ -15,6 +16,7 @@ import type { WorkRepository } from '../database/repositories/work-repository'
 import type { CollectionRepository } from '../database/repositories/collection-repository'
 import type { SourceRepository } from '../database/repositories/source-repository'
 import type { ChapterTrackingService } from './chapter-tracking/chapter-tracking-service'
+import { statisticsStart, summarizeReading } from './reading-statistics'
 import { parseDomainInput } from './service-utils'
 
 export class LibraryService {
@@ -54,8 +56,11 @@ export class LibraryService {
     return this.works.getSummary()
   }
 
-  getStatistics(input: unknown, now = new Date()) {
-    return this.works.getReadingStatistics(parseDomainInput(readingStatisticsSchema, input), now)
+  getStatistics(input: unknown, now = new Date()): ReadingStatistics {
+    const { period, groupBy, mediaType, status } = parseDomainInput(readingStatisticsSchema, input)
+    const start = statisticsStart(period, now)
+    const advances = this.works.listProgressAdvances({ start, end: new Date(now.getTime() + 1), mediaType, status })
+    return { library: this.works.getLibraryTotals({ mediaType, status }), ...summarizeReading(advances, groupBy, start, now) }
   }
 
   getHome(input?: unknown): HomeData {

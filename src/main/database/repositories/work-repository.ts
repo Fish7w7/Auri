@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import type { LibraryQuery, LibrarySummary, ReadingStatisticsRequest } from '@shared/contracts'
-import { readReadingStatistics } from './reading-statistics-repository'
+import { readProgressAdvances, readProgressYears, type ProgressAdvanceFilter } from './progress-advance-repository'
+import { readLibraryTotals } from './reading-statistics-repository'
 import type { LibrarySort } from '@shared/types/domain'
 import type { ChapterProgress, Work } from '@shared/types/domain'
 
@@ -267,8 +268,16 @@ export class WorkRepository {
     return this.queryActive({ ...query, search: normalizedQuery }, { normalizedQuery, recentWorkIds })
   }
 
-  getReadingStatistics(request: ReadingStatisticsRequest, now: Date) {
-    return readReadingStatistics(this.db, request, now)
+  getLibraryTotals(request: Pick<ReadingStatisticsRequest, 'mediaType' | 'status'>) {
+    return readLibraryTotals(this.db, request)
+  }
+
+  listProgressAdvances(filter: ProgressAdvanceFilter) {
+    return readProgressAdvances(this.db, filter)
+  }
+
+  listProgressYears(): number[] {
+    return readProgressYears(this.db)
   }
 
   getSummary(): LibrarySummary {

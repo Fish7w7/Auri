@@ -127,3 +127,7 @@ export function describeProgressChange({ oldChapter, newChapter }: Pick<ReadingH
   const advanced = oldChapter?.number != null && newChapter?.number != null && newChapter.number - oldChapter.number > 1
   return advanced ? `Progresso atualizado de ${oldChapter.label} para ${newChapter.label}.` : `Progresso atualizado para ${newChapter?.label}.`
 }
+
+export function pluralize(count: number, one: string, many: string): string {
+  return `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`
+}

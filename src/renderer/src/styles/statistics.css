@@ -60,11 +60,7 @@
 .statistics-chart { margin: 0; }
 .statistics-chart__header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 18px; padding-bottom: 14px; }
 .statistics-chart__unit, .statistics-chart__group { color: var(--text-secondary); font-size: .73rem; font-weight: 650; }
-.statistics-chart__legend { display: flex; flex-wrap: wrap; gap: 5px 14px; color: var(--text-secondary); font-size: .74rem; }
-.statistics-chart__legend span { display: inline-flex; align-items: center; gap: 6px; }
-.statistics-chart__legend i, .statistics-distribution__label i { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 2px; }
-.statistics-chart__updates { background: var(--brand-gold); }
-.statistics-chart__adjustments { background: var(--statistics-category-2); }
+.statistics-distribution__label i { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 2px; }
 .statistics-chart__body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: clamp(152px, 26cqi, 195px) 27px; }
 .statistics-chart__scale, .statistics-chart__plot, .statistics-chart__dates { position: relative; min-width: 0; }
 .statistics-chart__scale { display: grid; min-width: 24px; padding-right: 10px; color: var(--text-secondary); text-align: right; font-size: .7rem; font-variant-numeric: tabular-nums; }
@@ -78,7 +74,7 @@
 .statistics-chart__bars .is-active { background: var(--accent-subtle); }
 .statistics-chart__bars .is-active::after { position: absolute; inset: 0 auto 0 50%; z-index: -1; border-left: 1px dashed var(--border-strong); content: ''; }
 .statistics-chart__bars .is-active { isolation: isolate; }
-.statistics-chart__bar { display: flex; flex-direction: column-reverse; width: min(67%, 38px); min-width: 1px; overflow: hidden; border-radius: 3px 3px 0 0; }
+.statistics-chart__bar { width: min(67%, 38px); min-width: 1px; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--brand-gold); }
 .statistics-chart__dates { grid-column: 2; color: var(--text-secondary); font-size: .7rem; font-variant-numeric: tabular-nums; }
 .statistics-chart__dates span { position: absolute; top: 7px; left: clamp(29px, var(--tick-anchor), 100% - 29px); transform: translateX(-50%); white-space: nowrap; }
 .statistics-chart__group { grid-column: 2; justify-self: center; }

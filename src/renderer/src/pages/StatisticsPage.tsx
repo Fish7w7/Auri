@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button'
 import { Icon, type IconName } from '../components/ui/Icon'
 import { Select } from '../components/ui/Select'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
-import { MEDIA_TYPE_LABELS, STATUS_LABELS } from '../lib/format'
+import { MEDIA_TYPE_LABELS, STATUS_LABELS, pluralize } from '../lib/format'
 import '../styles/statistics.css'
 
 const PERIODS = [
@@ -85,7 +85,7 @@ function StatisticsContent({ data, groupBy }: {
   data: ReadingStatistics
   groupBy: ReadingStatisticsRequest['groupBy']
 }) {
-  const { library, activity, timeline, ranking } = data
+  const { library, activity, adjustments, timeline, ranking } = data
   return <>
     <section aria-labelledby="statistics-library">
       <div className="statistics-section-heading">
@@ -102,16 +102,18 @@ function StatisticsContent({ data, groupBy }: {
     <section className="statistics-panel statistics-activity" aria-labelledby="statistics-activity">
       <div className="statistics-section-heading">
         <h2 id="statistics-activity">Atividade de leitura</h2>
-        <p>Alterações de progresso no período selecionado.</p>
+        <p>O que você leu no período selecionado.</p>
       </div>
       <dl className="statistics-activity__totals">
-        <div><dt>Registros de progresso</dt><dd>{number.format(activity.records)}</dd></div>
-        <div><dt>Atualizações</dt><dd>{number.format(activity.updates)}</dd></div>
-        <div><dt>Avanços numéricos</dt><dd>{number.format(activity.advances)}</dd></div>
+        <div><dt>Capítulos lidos</dt><dd>{number.format(activity.chapters)}</dd></div>
+        <div><dt>Obras lidas</dt><dd>{number.format(activity.works)}</dd></div>
+        <div><dt>Dias de leitura</dt><dd>{number.format(activity.days)}</dd></div>
       </dl>
       {timeline.length > 0 ? <ActivityChart timeline={timeline} groupBy={groupBy} />
-        : <div className="statistics-empty"><Icon name="chart" /><strong>Nenhuma alteração de progresso neste período</strong><span>Escolha outro período ou ajuste os filtros para consultar seu histórico.</span></div>}
-      <p className="statistics-footnote">Cada aumento de progresso conta como um avanço, mesmo quando o número do capítulo salta.</p>
+        : <div className="statistics-empty"><Icon name="chart" /><strong>Nenhum capítulo lido neste período</strong><span>Escolha outro período ou ajuste os filtros para consultar seu histórico.</span></div>}
+      <p className="statistics-footnote">{adjustments.count > 0
+        ? `${pluralize(adjustments.count, 'acerto', 'acertos')} de progresso, com ${pluralize(adjustments.chapters, 'capítulo', 'capítulos')}, ${adjustments.count === 1 ? 'ficou' : 'ficaram'} fora da conta por avançar mais de 25 capítulos de uma vez.`
+        : 'Avançar mais de 25 capítulos de uma vez conta como acerto de progresso, não como leitura.'}</p>
       {data.timelineTruncated && <p className="statistics-footnote">O gráfico exibe os 180 intervalos mais recentes. Os totais cobrem todo o período selecionado.</p>}
     </section>
     <div className="statistics-breakdown">
@@ -165,11 +167,11 @@ function Distribution<Key extends string>({ title, labels, counts, total, donut 
 function Ranking({ ranking }: { ranking: ReadingStatistics['ranking'] }) {
   const [expanded, setExpanded] = useState(false)
   return <section className="statistics-panel statistics-ranking" aria-labelledby="statistics-ranking">
-    <div className="statistics-section-heading"><h2 id="statistics-ranking">Obras com mais atividade</h2><p>Ordenadas por registros de progresso no período.</p></div>
+    <div className="statistics-section-heading"><h2 id="statistics-ranking">Obras mais lidas</h2><p>Ordenadas por capítulos lidos no período.</p></div>
     {ranking.length > 0 ? <>
       <ol id="statistics-ranking-list">
         {(expanded ? ranking : ranking.slice(0, 5)).map((work, index) => {
-          const count = `${number.format(work.records)} ${work.records === 1 ? 'registro' : 'registros'}`
+          const count = `${pluralize(work.chapters, 'capítulo', 'capítulos')} em ${pluralize(work.days, 'dia', 'dias')}`
           return <li key={work.workId}>
             <button type="button" aria-label={`${work.title}, ${count}`} onClick={() => navigateToWork(work.workId, 'statistics')}>
               <span className="statistics-ranking__position" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
@@ -184,6 +186,6 @@ function Ranking({ ranking }: { ranking: ReadingStatistics['ranking'] }) {
         aria-expanded={expanded} aria-controls="statistics-ranking-list" onClick={() => setExpanded(!expanded)}>
         {expanded ? 'Mostrar menos' : `Mostrar mais ${ranking.length - 5}`}
       </Button>}
-    </> : <p className="statistics-ranking__empty">O ranking aparece quando houver registros no período.</p>}
+    </> : <p className="statistics-ranking__empty">O ranking aparece quando houver leitura no período.</p>}
   </section>
 }
