@@ -20,6 +20,7 @@ import { ErrorState } from '../components/ui/States'
 import { useToast } from '../components/ui/Toast'
 import { Select } from '../components/ui/Select'
 import { MEDIA_TYPE_LABELS, PUBLICATION_LABELS, STATUS_LABELS, mapDomainError } from '../lib/format'
+import { createAmbience } from '../lib/cover-ambience'
 import { selectResumeSource } from '../lib/source-selection'
 import { useReadingResume } from '../hooks/use-reading-resume'
 import { BrandMark } from '../components/shell/BrandMark'
@@ -52,6 +53,8 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
   const [deleteSource, setDeleteSource] = useState<Source | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   const [mergeOpen, setMergeOpen] = useState(false)
+  const [ambience, setAmbience] = useState<string | null>(null)
+  const updateAmbience = useCallback((cover: HTMLImageElement | null) => setAmbience(cover && createAmbience(cover)), [])
   const { refreshData } = useAppContext()
   const { showToast } = useToast()
   const returnTarget = getWorkReturnTarget(id)
@@ -158,10 +161,11 @@ export function WorkPage({ id, onInitialReady, command, onCommandHandled }: {
     } catch (error) { showToast({ kind: 'error', message: mapDomainError(error) }) }
   }
 
-  return <div className="page work-page">
+  return <div className={`page work-page ${ambience ? 'has-ambience' : ''}`}>
+    {ambience && <div className="work-ambience" aria-hidden="true" style={{ backgroundImage: `url(${ambience})` }} />}
     <div className="work-page__topbar"><Button variant="ghost" icon="chevron-left" onClick={() => navigateFromWork(id)}>{returnTarget.label}</Button><KeyboardMenu className="work-overflow" label="Mais ações"><button onClick={() => setDialog('edit')}>Editar obra</button>{syncedReference && <button onClick={() => setDialog('metadata')}>Atualizar metadados</button>}<button onClick={() => { setEditingSource(null); setDialog('source') }}>Gerenciar fontes</button><button onClick={() => setDialog('cover')}>Alterar capa</button><button onClick={() => void updateHomeVisibility()}>{work.hiddenFromHome ? 'Mostrar na Home' : 'Ocultar da Home'}</button><button onClick={() => setMergeOpen(true)}>Mesclar com outra obra</button><button className="is-danger" onClick={() => setTrashOpen(true)}>Mover para Lixeira</button></KeyboardMenu></div>
 
-    <header className="work-hero"><WorkCover work={work} /><div className="work-hero__content"><div className="work-title-line"><div><span className="page-kicker">{MEDIA_TYPE_LABELS[work.mediaType]}</span><h1>{work.title}</h1>{originalAlias && <p className="work-original-title">{originalAlias.name}</p>}</div><IconButton icon="star" className={work.favorite ? 'is-favorite' : ''} label={work.favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} onClick={() => void updateFavorite()} /></div><div className="work-meta-line"><span>{MEDIA_TYPE_LABELS[work.mediaType]}</span>{work.startDate && <span>{work.startDate.slice(0, 4)}</span>}{work.publicationStatus && <span>{PUBLICATION_LABELS[work.publicationStatus]}</span>}{syncedReference && <span title={syncedReference.lastSyncedAt ?? undefined}>AniList</span>}</div><label className="status-select"><span>Status pessoal</span><Select label="Status pessoal" value={work.userStatus} onChange={(value) => void updateStatus(value as UserStatus)} options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /></label></div></header>
+    <header className="work-hero"><WorkCover work={work} onImageChange={updateAmbience} /><div className="work-hero__content"><div className="work-title-line"><div><span className="page-kicker">{MEDIA_TYPE_LABELS[work.mediaType]}</span><h1>{work.title}</h1>{originalAlias && <p className="work-original-title">{originalAlias.name}</p>}</div><IconButton icon="star" className={work.favorite ? 'is-favorite' : ''} label={work.favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} onClick={() => void updateFavorite()} /></div><div className="work-meta-line"><span>{MEDIA_TYPE_LABELS[work.mediaType]}</span>{work.startDate && <span>{work.startDate.slice(0, 4)}</span>}{work.publicationStatus && <span>{PUBLICATION_LABELS[work.publicationStatus]}</span>}{syncedReference && <span title={syncedReference.lastSyncedAt ?? undefined}>AniList</span>}</div><label className="status-select"><span>Status pessoal</span><Select label="Status pessoal" value={work.userStatus} onChange={(value) => void updateStatus(value as UserStatus)} options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))} /></label></div></header>
 
     <section className="progress-stage"><div><span>Último capítulo concluído</span><button className="progress-number" onClick={() => setDialog('progress')}>{work.lastReadChapter?.label ?? '—'}</button><small>{work.lastReadAt ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(work.lastReadAt)) : 'Ainda sem leitura registrada'}</small></div><div className="progress-controls"><IconButton label={numericProgress ? 'Voltar um capítulo' : 'Este progresso não possui um valor numérico.'} icon="chevron-left" disabled={!numericProgress} onClick={() => void numeric('decrement')} /><Button onClick={() => setDialog('progress')}>Editar</Button><Button variant="primary" disabled={!numericProgress} title={numericProgress ? 'Avançar um capítulo' : 'Este progresso não possui um valor numérico.'} onClick={() => void numeric('increment')}>+1</Button></div><Button className="continue-button" variant="primary" disabled={!bestSource} title={bestSource ? `Abre a página da obra em ${bestSource.name || bestSource.domain}` : undefined} onClick={() => bestSource && void openSource(bestSource)}>Continuar lendo</Button></section>
 
