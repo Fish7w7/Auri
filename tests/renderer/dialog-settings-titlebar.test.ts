@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { cardPreviewCount } from '@renderer/components/settings/AppearanceSettings'
+import { adjacentCardSize, cardPreviewMetrics } from '@renderer/components/settings/CardSizeSetting'
 import { formatIntegrityCheckedAt } from '@renderer/components/settings/MaintenanceSettings'
 import { adjacentSettingsSection, searchSettings, SETTING_ENTRIES, SETTINGS_SECTIONS } from '@renderer/components/settings/settings-index'
 import { backupCountLabel } from '@renderer/lib/backups'
@@ -46,12 +46,18 @@ describe('modais, Configurações e title bar do Auri', () => {
     expect(adjacentSettingsSection('library', 'End')).toBe('about')
   })
   it('expõe os estados visuais e resumos da nova experiência', () => {
-    expect(cardPreviewCount('small')).toBe(5)
-    expect(cardPreviewCount('medium')).toBe(4)
-    expect(cardPreviewCount('large')).toBe(3)
     expect(backupCountLabel(0)).toBe('0 backups')
     expect(backupCountLabel(1)).toBe('1 backup')
     expect(formatIntegrityCheckedAt('2026-08-25T14:42:00-03:00', new Date('2026-08-25T18:00:00-03:00'))).toContain('Verificado hoje')
+  })
+
+  it('a prévia dos cards segue a proporção da Biblioteca e as setas percorrem os tamanhos', () => {
+    expect(cardPreviewMetrics('small')).toEqual({ width: 71, gap: 7 })
+    expect(cardPreviewMetrics('large').width / cardPreviewMetrics('medium').width).toBeCloseTo(216 / 178)
+    expect(adjacentCardSize('small', 'ArrowRight')).toBe('medium')
+    expect(adjacentCardSize('large', 'ArrowDown')).toBe('small')
+    expect(adjacentCardSize('small', 'ArrowLeft')).toBe('large')
+    expect(adjacentCardSize('small', 'Tab')).toBeNull()
   })
 
   it('lembra a última ordenação da Biblioteca sem uma preferência duplicada', () => {

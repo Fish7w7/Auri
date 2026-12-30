@@ -577,19 +577,19 @@ kbd { padding: 2px 6px; border: 1px solid var(--border); border-radius: 5px; col
 .settings-count { min-width: 104px; color: var(--accent); font-size: .76rem; text-align: right; font-variant-numeric: tabular-nums; }
 .settings-info-note, .settings-empty-note { margin: 0; padding: 14px 18px; color: var(--text-muted); font-size: .76rem; line-height: 1.55; }
 .settings-info-note { border-top: 1px solid var(--border); }
-.card-size-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px; }
-.card-size-options > button { position: relative; display: grid; justify-items: start; gap: 3px; padding: 14px 14px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); background: var(--surface-soft); text-align: left; }
-.card-size-options > button:hover { color: var(--text-primary); border-color: var(--border-strong); background: var(--surface-hover); }
-.card-size-options > button.is-active { color: var(--text-primary); border-color: var(--accent); background: var(--surface-elevated); }
+/* As capas ficam apoiadas na linha que as separa das opções. */
+.card-size-preview { height: 178px; display: flex; align-items: flex-end; padding-left: 18px; overflow: hidden; mask-image: linear-gradient(90deg, #000 86%, transparent); }
+.card-size-preview > div { width: var(--preview-width); margin-right: var(--preview-gap); flex: 0 0 auto; transition: width 340ms cubic-bezier(.2, .9, .25, 1), margin 340ms cubic-bezier(.2, .9, .25, 1); }
+.card-size-preview .work-cover { border-bottom: 0; border-radius: 6px 6px 0 0; }
+.card-size-preview .work-cover > span { font-size: 1.3rem; }
+.card-size-options { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.card-size-options > i { position: absolute; top: -1px; left: 0; width: calc(100% / 3); height: 2px; background: var(--accent); transition: transform 260ms cubic-bezier(.2, .9, .25, 1); }
+.card-size-options > button { display: grid; align-content: start; justify-items: start; gap: 3px; padding: 13px 18px 15px; border: 0; color: var(--text-secondary); background: transparent; text-align: left; transition: color var(--transition), background var(--transition); }
+.card-size-options > button:hover { color: var(--text-primary); background: var(--surface-soft); }
+.card-size-options > button.is-active { color: var(--accent); }
+.card-size-options > button:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
 .card-size-options strong { font-size: .84rem; }
 .card-size-options small { color: var(--text-muted); font-size: .74rem; }
-.card-size-check { position: absolute; top: 9px; right: 9px; display: none; color: var(--accent); }
-.card-size-check svg { width: 18px; height: 18px; }
-.card-size-options > button.is-active .card-size-check { display: grid; }
-.card-size-preview { width: 100%; height: 74px; display: flex; align-items: flex-end; gap: 6px; margin-bottom: 10px; overflow: hidden; }
-.card-size-preview i { width: 22px; flex: 0 0 auto; aspect-ratio: 3 / 4.2; border: 1px solid var(--border-strong); border-radius: 4px; background: linear-gradient(145deg, var(--surface-hover), var(--accent-subtle)); }
-.card-size-preview[data-card-size="medium"] i { width: 34px; }
-.card-size-preview[data-card-size="large"] i { width: 48px; }
 .view-choice { display: grid; grid-template-columns: repeat(2, 116px); gap: 8px; }
 .view-choice button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); background: var(--surface-elevated); }
 .view-choice button:hover { color: var(--text-primary); border-color: var(--border-strong); }
@@ -1106,8 +1106,6 @@ dt { color: var(--text-muted); } dd { margin: 0; min-width: 0; overflow: hidden;
   .setting-row:has(.setting-inline, .view-choice) .setting-row__control { justify-content: flex-start; }
   .settings-status { flex-wrap: wrap; gap: 14px; }
   .storage-usage .settings-info-list { grid-template-columns: minmax(0, 1fr); }
-  .card-size-preview { height: 60px; }
-  .card-size-options { gap: 8px; padding: 12px; }
   .update-summary { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .update-summary__actions { justify-content: flex-start; }
   .settings-action-group { grid-template-columns: minmax(0, 1fr); gap: 12px; }

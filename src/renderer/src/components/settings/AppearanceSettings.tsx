@@ -4,13 +4,8 @@ import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Switch } from '../ui/Switch'
 import { useToast } from '../ui/Toast'
+import { CardSizeSetting } from './CardSizeSetting'
 import { SettingRow, SettingsGroup, SettingsHeading } from './SettingRow'
-
-const CARD_SIZES = [['small', 'Pequeno', 'Mais obras por linha'], ['medium', 'Médio', 'Equilibrado'], ['large', 'Grande', 'Mais destaque para capas']] as const
-
-export function cardPreviewCount(size: 'small' | 'medium' | 'large'): number {
-  return ({ small: 5, medium: 4, large: 3 })[size]
-}
 
 export function AppearanceSettings() {
   const { settings, replayIntro } = useAppContext()
@@ -22,14 +17,7 @@ export function AppearanceSettings() {
   }
   return <>
     <SettingsHeading title="Aparência" description="Como a Biblioteca e a janela do Auri se apresentam." />
-    <SettingsGroup id="card-size" title="Tamanho dos cards">
-      <div className="card-size-options" role="radiogroup" aria-label="Tamanho dos cards">
-        {CARD_SIZES.map(([cardSize, label, description]) => <button key={cardSize} role="radio" aria-checked={settings.cardSize === cardSize} className={settings.cardSize === cardSize ? 'is-active' : ''} onClick={() => save({ cardSize })}>
-          <span className="card-size-preview" data-card-size={cardSize} aria-hidden="true">{Array.from({ length: cardPreviewCount(cardSize) }, (_, index) => <i key={index} />)}</span>
-          <strong>{label}</strong><small>{description}</small><span className="card-size-check" aria-hidden="true"><Icon name="check" /></span>
-        </button>)}
-      </div>
-    </SettingsGroup>
+    <CardSizeSetting />
     <SettingsGroup title="Biblioteca e menu">
       <SettingRow id="library-view" title="Visualização da Biblioteca" description="Como a Biblioteca abre. A última ordenação usada também é lembrada.">
         <div className="view-choice" role="group" aria-label="Visualização padrão">
