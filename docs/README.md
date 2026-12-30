@@ -1,6 +1,6 @@
 # Documentação do Auri
 
-Este índice reúne os guias mantidos no repositório. A versão do Desktop é **1.19.0**, com **Auri Extension Embedded 0.7.0**, schema **6** e compatibilidade com schemas **1–6**.
+Este índice reúne os guias mantidos no repositório. A versão do Desktop é **1.20.0**, com **Auri Extension Embedded 0.7.0**, schema **6** e compatibilidade com schemas **1–6**.
 
 As fontes dessas informações são o [package.json](../package.json), a [configuração Embedded](../build/browser-extension.config.json) e a [compatibilidade de schema](../schema-compatibility.json).
 
@@ -25,6 +25,7 @@ As fontes dessas informações são o [package.json](../package.json), a [config
 
 ## Releases
 
+- [Auri 1.20.0](releases/1.20.0.md) traz a retrospectiva do ano, a página da obra com as cores da capa e as Estatísticas em capítulos lidos.
 - [Auri 1.19.0](releases/1.19.0.md) reorganiza as Configurações, exclui backups em grupo, completa gêneros e sinopses, traz a introdução com as capas e novos botões na extensão.
 - [Auri 1.18.0](releases/1.18.0.md) renova a janela de adicionar obra e inclui a extensão que se atualiza sozinha.
 - [Auri 1.17.1](releases/1.17.1.md) limpa os títulos vindos da página e corrige a atualização de progresso pela extensão em saltos grandes.

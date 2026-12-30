@@ -1,3 +1,22 @@
+# Auri 1.20.0 — Seu ano em capítulos
+
+### Novidades
+
+- **Retrospectiva do ano.** As capas das suas leituras formam o ano, cada capítulo vira uma linha na cor da obra e você tenta adivinhar a sua obra do ano. No fim, um perfil de leitura feito com os seus horários e um pôster para salvar. Fica na Home de 15 de dezembro a 31 de janeiro e, depois, em **Estatísticas**. Usa só o histórico salvo no computador.
+- **Página da obra com as cores da capa.** O topo da página ganha um fundo tirado da capa, sem prejudicar a leitura do texto.
+- **Prévia do tamanho dos cards.** Em Configurações › Aparência, as suas capas mudam de tamanho quando você passa o mouse nas opções. A preferência só muda com o clique.
+
+### Melhorias
+
+- **Estatísticas em capítulos lidos.** A atividade mostra capítulos, obras e dias de leitura, e o ranking virou **Obras mais lidas**. Avançar mais de 25 capítulos de uma vez conta como acerto de progresso e fica fora da conta. Por isso, os números são diferentes dos da versão anterior.
+- **Cliques seguidos em +1** viram um registro só no histórico, e um **Desfazer** volta todos.
+
+### Correções
+
+- **Continuar lendo** não sai mais da caixa de progresso em janelas menores.
+
+Esta versão mantém o schema **6**, o Auri Protocol **0.4.0** e a Auri Extension Embedded **0.7.0**.
+
 # Auri 1.19.0 — Tudo mais perto
 
 ### Novidades

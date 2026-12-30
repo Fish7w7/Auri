@@ -16,6 +16,7 @@ Ele foi pensado para quem acompanha obras em diferentes sites e quer manter tít
 - atualizar o capítulo atual, desfazer uma alteração e consultar o histórico de progresso;
 - personalizar a Home, reorganizar seções e fixar até três coleções importantes;
 - retomar leituras e reencontrar obras abertas recentemente;
+- ver quantos capítulos leu por dia, semana ou mês e a retrospectiva do seu ano;
 - abrir a busca rápida global com `Ctrl+K` para encontrar obras, ações e áreas do aplicativo;
 - pesquisar por título, nome alternativo, autor, criador ou fonte, além de combinar filtros e ordenações;
 - usar favoritos, tags e coleções para organizar a biblioteca;
@@ -35,7 +36,7 @@ A **Auri Extension** conecta páginas de leitura ao Auri Desktop por comunicaç�
 
 **Auri Extension:** [ver no GitHub](https://github.com/Fish7w7/Auri-Extension)
 
-A extensão é opcional. No **Microsoft Edge**, use a distribuição oficial no Edge Add-ons. Para **Google Chrome e Brave**, o Auri Desktop 1.19.0 inclui a Auri Extension Embedded 0.7.0 e oferece instalação manual guiada em **Configurações → Extensão do navegador**. A integração funciona localmente e dispensa conta. [Auri no Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/auri/alnngjgmhiebpnjefjmhbhmhfpgoibnh)
+A extensão é opcional. No **Microsoft Edge**, use a distribuição oficial no Edge Add-ons. Para **Google Chrome e Brave**, o Auri Desktop 1.20.0 inclui a Auri Extension Embedded 0.7.0 e oferece instalação manual guiada em **Configurações → Extensão do navegador**. A integração funciona localmente e dispensa conta. [Auri no Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/auri/alnngjgmhiebpnjefjmhbhmhfpgoibnh)
 
 Quando a página corresponde a uma obra ou fonte cadastrada, a extensão apresenta as informações da biblioteca e as ações disponíveis. Para conteúdo ainda não cadastrado, ela inicia o fluxo no Desktop para que você revise os dados antes de salvar.
 
